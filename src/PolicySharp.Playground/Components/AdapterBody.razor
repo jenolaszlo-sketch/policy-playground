@@ -1,0 +1,49 @@
+@using DogwoodSharp.Experimental.CedarSharp
+@using AdapterDecision = DogwoodSharp.Experimental.CedarSharp.CedarDecision
+
+<p>
+    authorizer policy ids: @foreach (var id in Eval.PolicyIds) { <span class="chip">@id</span> }
+    · self-contained: @(Eval.SelfContained ? "yes" : "no") · trusted runtime used: @(Eval.UsedTrustedRuntime ? "yes" : "no")
+</p>
+
+@{
+    var r = Eval.Result;
+}
+@if (r.OperationFailed)
+{
+    <p><span class="badge bad">fail-closed</span> no decision — stage <strong>@r.Stage</strong></p>
+    <ul class="diags">
+        @foreach (var e in r.Errors) { <li class="diag err"><span class="chip">@e.Category</span> @e.Message</li> }
+        @foreach (var e in r.PolicyErrors) { <li class="diag err"><span class="chip">@e.PolicyId</span> @e.Message</li> }
+    </ul>
+}
+else
+{
+    <div class="decision-row">
+        @if (r.Decision == AdapterDecision.Allow)
+        {
+            <span class="badge @(r.IsCleanAllow ? "allow clean" : "allow dirty")">@(r.IsCleanAllow ? "✅ Allow — clean" : "⚠️ Allow — with policy errors")</span>
+            <span class="muted">enforcement Authorized = @r.Authorized</span>
+        }
+        else
+        {
+            <span class="badge deny">⛔ Deny</span>
+        }
+    </div>
+    @if (r.DeterminingPolicyIds.Count > 0)
+    {
+        <p>Determining policies: @foreach (var id in r.DeterminingPolicyIds) { <span class="chip">@id</span> }</p>
+    }
+    @if (r.PolicyErrors.Count > 0)
+    {
+        <ul class="diags">
+            @foreach (var e in r.PolicyErrors) { <li class="diag err"><strong>@e.PolicyId</strong> <span class="chip">@e.Category</span> @e.Message</li> }
+        </ul>
+    }
+}
+<p class="muted small">Adapter limitations: experimental and fail-closed — any malformed request, unknown policy identity,
+   native failure or unavailable trusted binding yields no decision and never authorizes. Only an error-free Allow sets Authorized.</p>
+
+@code {
+    [Parameter] public EngineServices.AdapterEval Eval { get; set; } = null!;
+}

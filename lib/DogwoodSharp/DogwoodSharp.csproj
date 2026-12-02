@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- FEAS02 experimental copy of dogwood-sharp/src/DogwoodSharp (net10.0 only).
+       Differences from canonical: browser-wasm branch in NativeBridge (FEAS02-marked),
+       plus BrowserAssetIntegrity.cs. Public API unchanged. Assembly name kept as DogwoodSharp
+       so the InternalsVisibleTo graph (DogwoodSharp.CedarSharp) is preserved. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>DogwoodSharp</AssemblyName>
+    <RootNamespace>DogwoodSharp</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DogwoodSharp.CedarSharp" />
+    <InternalsVisibleTo Include="PolicySharp.Playground" />
+    <InternalsVisibleTo Include="PolicySharp.Playground.Core" />
+    <InternalsVisibleTo Include="PolicySharp.Playground.Tests" />
+  </ItemGroup>
+</Project>

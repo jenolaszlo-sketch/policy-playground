@@ -1,0 +1,121 @@
+@page "/dogwood"
+@inject EngineServices Engines
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>Dogwood playground — PolicySharp</PageTitle>
+
+<h1>Dogwood playground</h1>
+<p class="lede">Powered by <strong>DogwoodSharp</strong> wrapping upstream <code>dogwood</code>, running as WebAssembly in this tab.
+   Evaluation of lowered Dogwood policies goes through the <span class="badge exp">EXPERIMENTAL</span>
+   <code>DogwoodSharp.CedarSharp</code> adapter (fail-closed; not a qualified production path).</p>
+
+<div class="toolbar">
+    <label>Example:
+        <select value="@exampleId" @onchange="SelectExample">
+            <option value="">— custom —</option>
+            @foreach (var e in Examples.All.Where(e => e.Engine == "dogwood"))
+            {
+                <option value="@e.Id">@e.Title</option>
+            }
+        </select>
+    </label>
+    <button type="button" class="btn" @onclick="ResetExample" disabled="@(exampleId == "")">↺ reset example</button>
+    <span class="muted">@example?.Expected</span>
+</div>
+
+@if (!string.IsNullOrEmpty(example?.Description))
+{
+    <p class="hint">@example!.Description</p>
+}
+
+<div class="grid editor-results">
+    <section class="card">
+        <CodeEditor Label="Dogwood policies" @bind-Value="policies" Rows="8" />
+        <CodeEditor Label="Action schema (Cedar .cedarschema text)" @bind-Value="schema" Rows="7" />
+        <CodeEditor Label="Macro library (optional Dogwood `def` source)" @bind-Value="macros" Rows="3" />
+        <div class="editor"><div class="editor-head"><label>Distincter (optional; temporal example uses r2t)</label></div>
+            <input @bind="distincter" spellcheck="false" /></div>
+        <CodeEditor Label="Entities (Cedar JSON array)" @bind-Value="entities" Rows="4" />
+        <div class="grid three">
+            <div class="editor"><div class="editor-head"><label>Principal</label></div>
+                <input @bind="principal" spellcheck="false" /></div>
+            <div class="editor"><div class="editor-head"><label>Action</label></div>
+                <input @bind="action" spellcheck="false" /></div>
+            <div class="editor"><div class="editor-head"><label>Resource</label></div>
+                <input @bind="resource" spellcheck="false" /></div>
+        </div>
+        <CodeEditor Label="Request context (JSON object)" @bind-Value="context" Rows="3" />
+        <details class="trusted">
+            <summary>Trusted runtime snapshot (JSON) — only for non-self-contained (temporal/provider) lowerings</summary>
+            <CodeEditor Label="Trusted runtime JSON" @bind-Value="trustedJson" Rows="10" />
+        </details>
+        <div class="actions">
+            <button class="btn" @onclick="DoParse">Parse</button>
+            <button class="btn" @onclick="DoLower">Validate + lower</button>
+            <button class="btn primary" @onclick="DoEvaluate">Evaluate via adapter ⚡ <span class="badge exp">experimental</span></button>
+        </div>
+        @if (example is not null)
+        {
+            <details class="cs-example">
+                <summary>Corresponding C# usage</summary>
+                <pre>@example.CsharpUsage</pre>
+                <button type="button" class="mini" @onclick="@(() => Copy(example.CsharpUsage))">⧉ copy</button>
+            </details>
+        }
+    </section>
+
+    <section class="card results">
+        <h2>Results</h2>
+        @if (parseView is not null) { <ResultCard View="parseView" Title="Parse (Dogwood)"><ParseBody Result="(DogwoodSharp.PolicyParseResult)parseView.Payload!" /></ResultCard> }
+        @if (lowerView is not null) { <ResultCard View="lowerView" Title="Validate + lower (Dogwood)"><LowerBody Result="(DogwoodSharp.DogwoodLoweredPolicySet)lowerView.Payload!" /></ResultCard> }
+        @if (evalView is not null) { <ResultCard View="evalView" Title="Adapter evaluation (experimental)"><AdapterBody Eval="(EngineServices.AdapterEval)evalView.Payload!" /></ResultCard> }
+        @if (parseView is null && lowerView is null && evalView is null)
+        {
+            <p class="muted">Run an operation to see parse diagnostics, the lowered Cedar artifacts and the adapter result here.</p>
+        }
+    </section>
+</div>
+
+@code {
+    private string exampleId = "";
+    private PlaygroundExample? example;
+    private string policies = "", schema = "", macros = "", distincter = "", entities = "[]", context = "{}", principal = "", action = "", resource = "", trustedJson = "";
+
+    private OpView? parseView, lowerView, evalView;
+
+    protected override void OnInitialized()
+    {
+        var query = new Uri(Nav.Uri).Query;
+        var match = System.Text.RegularExpressions.Regex.Match(query, @"[?&]example=([^&]+)");
+        if (match.Success) LoadExample(match.Groups[1].Value);
+        else LoadExample("dogwood-lower-evaluate");
+    }
+
+    private void LoadExample(string id)
+    {
+        example = Examples.Find(id);
+        if (example is null) return;
+        exampleId = example.Id;
+        policies = example.Policies; schema = example.Schema; macros = example.Macros; distincter = example.Distincter;
+        entities = example.Entities; context = example.Context;
+        principal = example.Principal; action = example.Action; resource = example.Resource;
+        trustedJson = example.TrustedRuntimeJson;
+        parseView = lowerView = evalView = null;
+    }
+
+    private void ResetExample() { if (example is not null) LoadExample(example.Id); }
+
+    private void SelectExample(ChangeEventArgs args)
+    {
+        var id = args.Value?.ToString() ?? "";
+        if (!string.IsNullOrEmpty(id)) LoadExample(id);
+        else { exampleId = ""; example = null; }
+    }
+
+    private void DoParse() => parseView = Engines.DogwoodParse(policies);
+    private void DoLower() => lowerView = Engines.DogwoodLower(policies, schema, macros, distincter);
+    private void DoEvaluate() => evalView = Engines.DogwoodEvaluate(policies, schema, macros, distincter, entities, context, principal, action, resource, trustedJson);
+
+    private async Task Copy(string? text) { if (text is not null) await JS.InvokeVoidAsync("pg.copy", text); }
+}

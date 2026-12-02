@@ -1,0 +1,102 @@
+@page "/"
+@inject EngineServices Engines
+@inject IntegrityInfo Integrity
+
+<PageTitle>PolicySharp Playground — Cedar &amp; Dogwood in your browser</PageTitle>
+
+<div class="hero">
+    <h1>PolicySharp Playground</h1>
+    <p class="lede">
+        Interactive, <strong>browser-only</strong> playground for the
+        <a href="https://github.com/jenolaszlo-sketch/cedar-sharp" target="_blank" rel="noopener">CedarSharp</a> and
+        <a href="https://github.com/jenolaszlo-sketch/dogwood-sharp" target="_blank" rel="noopener">DogwoodSharp</a>
+        .NET libraries. Both wrap the <em>actual</em> upstream Rust engines
+        (<a href="https://github.com/cedar-policy/cedar" target="_blank" rel="noopener">cedar-policy</a>,
+        <a href="https://github.com/cedar-policy/dogwood" target="_blank" rel="noopener">dogwood</a>), compiled to
+        WebAssembly and statically linked into this app. Policies, schemas, entities and requests are parsed,
+        validated and evaluated <strong>locally in this tab</strong> — nothing is uploaded anywhere.
+    </p>
+    <div class="hero-actions">
+        <a class="btn primary" href="cedar">Open the Cedar playground →</a>
+        <a class="btn" href="dogwood">Open the Dogwood playground →</a>
+    </div>
+</div>
+
+<div class="grid two">
+    <section class="card">
+        <h2>🛡️ Cedar playground</h2>
+        <p>Edit Cedar policies, schema, entities and the request (principal / action / resource / context).
+           Parse, validate and authorize with the official engine. Allow-with-policy-errors is shown distinctly from a clean Allow.</p>
+        <a class="btn" href="cedar">Cedar →</a>
+        <ul class="examples">
+            @foreach (var e in Examples.All.Where(e => e.Engine == "cedar"))
+            {
+                <li><a href="@($"cedar?example={e.Id}")">@e.Title</a></li>
+            }
+        </ul>
+    </section>
+    <section class="card">
+        <h2>🌳 Dogwood playground</h2>
+        <p>Edit Dogwood policies and the action schema. Parse, expand macros, validate, lower to Cedar
+           (lowered policies + augmented schema shown), and evaluate through the
+           <strong>experimental</strong> <code>DogwoodSharp.CedarSharp</code> adapter — including the trusted-runtime temporal path.</p>
+        <a class="btn" href="dogwood">Dogwood →</a>
+        <ul class="examples">
+            @foreach (var e in Examples.All.Where(e => e.Engine == "dogwood"))
+            {
+                <li><a href="@($"dogwood?example={e.Id}")">@e.Title</a></li>
+            }
+        </ul>
+    </section>
+</div>
+
+<div class="grid two">
+    <section class="card">
+        <h2>Engine identities (verified at load)</h2>
+        @if (_loadError is not null)
+        {
+            <p class="error">Native engines failed to load: @_loadError</p>
+        }
+        else if (_cedar is null)
+        {
+            <p class="muted">Loading native engines…</p>
+        }
+        else
+        {
+            <dl class="ident">
+                <dt>CedarSharp bridge</dt>
+                <dd>@_cedar</dd>
+                <dt>DogwoodSharp bridge</dt>
+                <dd>abi=@_dogwood?.AbiVersion bridge=@_dogwood?.BridgeVersion dogwood=@_dogwood?.DogwoodVersion@@@_dogwood?.DogwoodRevision.Substring(0, 8) cedar=@_dogwood?.CedarVersion rust=@_dogwood?.RustVersion target=@_dogwood?.Target</dd>
+            </dl>
+            <p class="muted">Source/build identity: see <a href="about">About &amp; integrity</a>.</p>
+        }
+    </section>
+    <section class="card">
+        <h2>Execution &amp; integrity</h2>
+        <p><span class="badge-local">⚡ browser-local</span> evaluation via WebAssembly; no server, no accounts, no telemetry.</p>
+        <p>Integrity mode on this load: <code>@Integrity.Mode</code></p>
+        <p class="muted">A mandatory input guard rejects oversized or pathologically nested inputs before any native call
+           (the upstream Cedar engine has no parser depth limit and can exhaust the wasm stack — see About).</p>
+    </section>
+</div>
+
+@code {
+    private CedarSharp.CedarVersion? _cedar;
+    private DogwoodSharp.DogwoodNativeVersion? _dogwood;
+    private string? _loadError;
+
+    protected override void OnInitialized()
+    {
+        try
+        {
+            Engines.EnsureVersions();
+            _cedar = Engines.CedarVersion;
+            _dogwood = Engines.DogwoodVersion;
+        }
+        catch (Exception ex)
+        {
+            _loadError = $"{ex.GetType().Name}: {ex.Message}";
+        }
+    }
+}

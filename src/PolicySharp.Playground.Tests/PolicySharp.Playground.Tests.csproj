@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Native (win-x64) test runner for the playground: parity vs the FEAS-02 77-key baseline,
+       the 11 verified examples, guard enforcement, error handling, repeated evals, the
+       experimental adapter (incl. trusted runtime), and the subpath-deploy static checks.
+       Run with CEDARSHARP_NATIVE_PATH pointing at the pinned cedarsharp_native.dll
+       (see README.md); the dogwood bridge DLL is copied beside this exe under
+       runtimes/win-x64/native at build time (override with -p:DogwoodSharpNativeDll=...). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PolicySharp.Playground.Tests</RootNamespace>
+    <AssemblyName>PolicySharp.Playground.Tests</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DogwoodSharpNativeDll Condition="'$(DogwoodSharpNativeDll)' == ''">D:\projects\dogwood-sharp\artifacts\aot\win-x64\net10.0\runtimes\win-x64\native\dogwoodsharp_bridge.dll</DogwoodSharpNativeDll>
+    <DogwoodSharpNativeManifest Condition="'$(DogwoodSharpNativeManifest)' == ''">D:\projects\dogwood-sharp\artifacts\aot\win-x64\net10.0\runtimes\win-x64\native\dogwoodsharp-native.json</DogwoodSharpNativeManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PolicySharp.Playground.Core\PolicySharp.Playground.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="testdata\feas02-native-baseline.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(DogwoodSharpNativeDll)" Condition="Exists('$(DogwoodSharpNativeDll)')">
+      <Link>runtimes\win-x64\native\dogwoodsharp_bridge.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>runtimes\win-x64\native\dogwoodsharp_bridge.dll</TargetPath>
+    </None>
+    <None Include="$(DogwoodSharpNativeManifest)" Condition="Exists('$(DogwoodSharpNativeManifest)')">
+      <Link>runtimes\win-x64\native\dogwoodsharp-native.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>runtimes\win-x64\native\dogwoodsharp-native.json</TargetPath>
+    </None>
+  </ItemGroup>
+
+</Project>

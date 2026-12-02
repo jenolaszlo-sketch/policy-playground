@@ -1,0 +1,52 @@
+@using CedarSharp
+
+@if (!Result.IsSuccess)
+{
+    <p><span class="badge bad">no decision</span> the request could not be evaluated</p>
+    <ul class="diags">@foreach (var d in Result.Errors) { <li class="diag err">@d.Message</li> }</ul>
+}
+else
+{
+    <div class="decision-row">
+        @if (Result.Decision == CedarDecision.Allow)
+        {
+            if (Result.IsCleanAllow)
+            {
+                <span class="badge allow clean">✅ Allow — clean</span>
+            }
+            else
+            {
+                <span class="badge allow dirty">⚠️ Allow — with policy errors</span>
+            }
+        }
+        else
+        {
+            <span class="badge deny">⛔ Deny</span>
+            @if (!Result.IsCleanDeny) { <span class="badge warn">with policy errors</span> }
+        }
+    </div>
+    @if (Result.DeterminingPolicies.Count > 0)
+    {
+        <p>Determining policies:
+            @foreach (var id in Result.DeterminingPolicies) { <span class="chip">@id</span> }
+        </p>
+    }
+    @if (Result.PolicyErrors.Count > 0)
+    {
+        <p class="warn-text">⚠ @Result.PolicyErrors.Count policy error(s) — an Allow here is <strong>not</strong> a clean Allow:</p>
+        <ul class="diags">
+            @foreach (var e in Result.PolicyErrors)
+            {
+                <li class="diag err"><strong>@e.PolicyId</strong>: @e.Error.Message@(e.Error.Code is null ? "" : $" ({e.Error.Code})")@(e.Error.SourceLocations.Count > 0 ? $" @ {string.Join(", ", e.Error.SourceLocations)}" : "")</li>
+            }
+        </ul>
+    }
+    @if (Result.Warnings.Count > 0)
+    {
+        <ul class="diags">@foreach (var d in Result.Warnings) { <li class="diag warn">@d.Message</li> }</ul>
+    }
+}
+
+@code {
+    [Parameter] public CedarAuthorizationResult Result { get; set; } = null!;
+}

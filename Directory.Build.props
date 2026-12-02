@@ -1,0 +1,9 @@
+<Project>
+  <!-- Shared playground build settings. lib/ has a nearer props file for the vendored copies. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

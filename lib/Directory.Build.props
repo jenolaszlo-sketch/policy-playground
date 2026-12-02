@@ -1,0 +1,11 @@
+<Project>
+  <!-- Vendored FEAS-02 experimental copies: self-contained, no central package management,
+       packaging or upstream repository settings. Same build settings used by FEAS-02. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,137 @@
+name: PolicySharp Playground
+
+# PREPARED, NOT ACTIVATED: manual dispatch only. The owner must first push this local
+# repository, then explicitly run the workflow and enable GitHub Pages (GitHub Actions source).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: playground-pages
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.401
+
+      - name: Install the two pinned Rust toolchains
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.94.0 --profile minimal
+          rustup toolchain install 1.99.1 --profile minimal
+          rustup target add x86_64-pc-windows-msvc --toolchain 1.94.0
+          rustup target add x86_64-pc-windows-msvc --toolchain 1.99.1
+          rustup target add wasm32-unknown-emscripten --toolchain 1.94.0
+          rustup target add wasm32-unknown-emscripten --toolchain 1.99.1
+
+      - name: Build pinned native win-x64 comparison assets
+        shell: pwsh
+        run: |
+          rustup default 1.94.0
+          pwsh external/cedar-sharp/eng/Build-Native.ps1 -RuntimeIdentifier win-x64
+          rustup default 1.99.1
+          pwsh external/dogwood-sharp/eng/Build-Native.ps1 -RuntimeIdentifier win-x64
+
+      - name: Build pinned WASM staticlibs with --locked
+        shell: pwsh
+        run: pwsh tools/build-bridges.ps1
+
+      - name: Prepare private Emscripten/Binaryen compatibility tools
+        shell: pwsh
+        run: pwsh tools/prepare-emscripten-tools.ps1 -OutDir artifacts/emsdk-tools
+
+      - name: Publish standalone Blazor WASM app
+        shell: pwsh
+        run: dotnet publish src/PolicySharp.Playground/PolicySharp.Playground.csproj -c Release -p:EmscriptenSdkToolsPath="$($PWD.Path)/artifacts/emsdk-tools/" -o artifacts/publish
+
+      - name: Prepare GitHub Pages and write source/dependency identity manifest
+        shell: pwsh
+        run: |
+          pwsh tools/prepare-pages.ps1 -Wwwroot artifacts/publish/wwwroot
+          pwsh tools/write-integrity-manifest.ps1 -Wwwroot artifacts/publish/wwwroot
+
+      - name: Run native parity, examples, guard, adapter, repeat and deployment tests
+        shell: pwsh
+        env:
+          CEDARSHARP_NATIVE_PATH: ${{ github.workspace }}/external/cedar-sharp/native/staging/win-x64/native/cedarsharp_native.dll
+          PLAYGROUND_TEST_OUT: ${{ github.workspace }}/artifacts/test-results/native
+        run: |
+          dotnet run --project src/PolicySharp.Playground.Tests/PolicySharp.Playground.Tests.csproj -c Release `
+            -p:DogwoodSharpNativeDll="$($PWD.Path)/external/dogwood-sharp/artifacts/native/runtimes/win-x64/native/dogwoodsharp_bridge.dll" `
+            -p:DogwoodSharpNativeManifest="$($PWD.Path)/external/dogwood-sharp/artifacts/native/runtimes/win-x64/native/dogwoodsharp-native.json" `
+            -- "$($PWD.Path)/artifacts/publish"
+
+      - name: Install Python and Playwright browser tooling
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install Playwright and browsers
+        shell: pwsh
+        run: |
+          npm install --prefix artifacts/pw playwright-core@1.65.1
+          node artifacts/pw/node_modules/playwright-core/cli.js install chromium firefox
+
+      - name: Start subpath static server with Brotli negotiation
+        shell: pwsh
+        run: |
+          $server = Start-Process python -ArgumentList 'tools/serve.py','artifacts/publish/wwwroot','5211','policy-playground' -PassThru
+          $server.Id | Set-Content artifacts/server.pid
+          $ready = $false
+          for ($i = 0; $i -lt 30; $i++) {
+            try { $response = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:5211/policy-playground/; if ($response.StatusCode -eq 200) { $ready = $true; break } } catch {}
+            Start-Sleep -Seconds 1
+          }
+          if (-not $ready) { throw 'static server did not become ready' }
+
+      - name: Chromium + Firefox subpath smoke tests and full-integrity check
+        shell: pwsh
+        env:
+          PLAYWRIGHT_CORE_PATH: ${{ github.workspace }}/artifacts/pw/node_modules/playwright-core
+        run: |
+          node tools/smoke-playground.js chromium http://127.0.0.1:5211/policy-playground/ artifacts/test-results/browser/chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tools/smoke-playground.js firefox http://127.0.0.1:5211/policy-playground/ artifacts/test-results/browser/firefox
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tools/smoke-playground.js chromium http://127.0.0.1:5211/policy-playground/ artifacts/test-results/browser/full --full-integrity
+
+      - name: Stop static server
+        if: always()
+        shell: pwsh
+        run: if (Test-Path artifacts/server.pid) { Stop-Process -Id (Get-Content artifacts/server.pid) -ErrorAction SilentlyContinue }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playground-verification
+          path: artifacts/test-results/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: artifacts/publish/wwwroot
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

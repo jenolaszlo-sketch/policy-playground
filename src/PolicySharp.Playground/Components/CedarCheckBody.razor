@@ -1,0 +1,27 @@
+@using CedarSharp
+
+@if (Result.IsSuccess)
+{
+    <p><span class="badge ok">pass</span> parsed successfully @(Result.Warnings.Count > 0 ? $"({Result.Warnings.Count} warning(s))" : "")</p>
+}
+else
+{
+    <p><span class="badge bad">fail</span> did not parse</p>
+}
+@if (Result.Errors.Count > 0 || Result.Warnings.Count > 0)
+{
+    <ul class="diags">
+        @foreach (var d in Result.Errors) { <li class="diag err">@DiagText(d)</li> }
+        @foreach (var d in Result.Warnings) { <li class="diag warn">@DiagText(d)</li> }
+    </ul>
+}
+
+@code {
+    [Parameter] public CedarCheckResult Result { get; set; } = null!;
+    private static string DiagText(CedarDiagnostic d)
+    {
+        var loc = d.SourceLocations.Count > 0 ? $" @ {string.Join(", ", d.SourceLocations)}" : "";
+        var code = d.Code is null ? "" : $" ({d.Code})";
+        return $"{d.Message}{code}{loc}";
+    }
+}

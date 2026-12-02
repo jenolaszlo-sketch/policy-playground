@@ -1,0 +1,37 @@
+@using CedarSharp
+
+@if (!Result.IsSuccess)
+{
+    <p><span class="badge bad">failed to run</span></p>
+    <ul class="diags">@foreach (var d in Result.Errors) { <li class="diag err">@d.Message</li> }</ul>
+}
+else if (Result.IsValid)
+{
+    <p><span class="badge ok">valid</span> @(Result.ValidationWarnings.Count > 0 ? $"with {Result.ValidationWarnings.Count} warning(s)" : "")</p>
+}
+else
+{
+    <p><span class="badge bad">invalid</span> — @Result.ValidationErrors.Count validation error(s)</p>
+}
+@if (Result.ValidationErrors.Count > 0)
+{
+    <ul class="diags">
+        @foreach (var e in Result.ValidationErrors)
+        {
+            <li class="diag err"><strong>@e.PolicyId</strong>: @e.Error.Message@(e.Error.Code is null ? "" : $" ({e.Error.Code})")</li>
+        }
+    </ul>
+}
+@if (Result.ValidationWarnings.Count > 0)
+{
+    <ul class="diags">
+        @foreach (var e in Result.ValidationWarnings)
+        {
+            <li class="diag warn"><strong>@e.PolicyId</strong>: @e.Error.Message</li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter] public CedarValidationResult Result { get; set; } = null!;
+}

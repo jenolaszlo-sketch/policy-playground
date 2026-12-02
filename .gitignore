@@ -1,0 +1,16 @@
+# .NET / IDE
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Reproducible local outputs (evidence snapshots live under docs/evidence/)
+artifacts/
+test-results/
+
+# OS / tooling
+.DS_Store
+Thumbs.db
+node_modules/
+__pycache__/

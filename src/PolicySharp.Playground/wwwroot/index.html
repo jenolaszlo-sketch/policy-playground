@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="./" />
+    <title>PolicySharp Playground — Cedar &amp; Dogwood in your browser</title>
+    <meta name="description" content="Browser-only interactive playground for the CedarSharp and DogwoodSharp .NET libraries: edit Cedar/Dogwood policies, schemas, entities and requests, and evaluate them locally with the real upstream Rust engines compiled to WebAssembly. No server, no uploads, no telemetry." />
+    <meta name="theme-color" content="#1b2a4a" />
+    <link rel="preload" id="webassembly" />
+    <script type="importmap"></script>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="apple-touch-icon" href="favicon.png" />
+    <link rel="stylesheet" href="app.css" />
+    <!-- Open Graph / social sharing (LinkedIn) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PolicySharp Playground" />
+    <meta property="og:title" content="PolicySharp Playground — Cedar &amp; Dogwood in your browser" />
+    <meta property="og:description" content="Edit Cedar and Dogwood policies and evaluate them 100% locally in your browser with the real upstream engines (WebAssembly). Static site, no uploads." />
+    <meta property="og:url" content="https://jenolaszlo-sketch.github.io/policy-playground/" />
+    <meta property="og:image" content="https://jenolaszlo-sketch.github.io/policy-playground/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="PolicySharp Playground — Cedar &amp; Dogwood in your browser" />
+    <meta name="twitter:description" content="Browser-only Cedar/Dogwood policy playground on WebAssembly. No server, no uploads." />
+    <meta name="twitter:image" content="https://jenolaszlo-sketch.github.io/policy-playground/og-image.png" />
+</head>
+<body>
+    <div id="app">
+        <div class="loading">
+            <img src="favicon.svg" alt="" width="48" height="48" />
+            <p>Loading PolicySharp Playground…<br /><span class="muted">compiling the Cedar &amp; Dogwood engines (WebAssembly) locally in your browser</span></p>
+        </div>
+    </div>
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

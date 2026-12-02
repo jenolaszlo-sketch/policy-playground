@@ -1,0 +1,87 @@
+@page "/about"
+@inject EngineServices Engines
+@inject IntegrityInfo Integrity
+@inject IJSRuntime JS
+
+<PageTitle>About &amp; integrity — PolicySharp Playground</PageTitle>
+
+<h1>About, build identity &amp; integrity</h1>
+
+<div class="grid two">
+    <section class="card">
+        <h2>Runtime engine identities</h2>
+        @if (_error is not null) { <p class="error">@_error</p> }
+        else
+        {
+            <dl class="ident">
+                <dt>CedarSharp bridge</dt>
+                <dd>@_cedar</dd>
+                <dt>DogwoodSharp bridge</dt>
+                <dd>abi=@_dogwood?.AbiVersion bridge=@_dogwood?.BridgeVersion dogwood=@_dogwood?.DogwoodVersion@@@_dogwood?.DogwoodRevision.Substring(0, 8) cedar=@_dogwood?.CedarVersion rust=@_dogwood?.RustVersion target=@_dogwood?.Target</dd>
+            </dl>
+        }
+        <p class="muted">Reported by the loaded native bridges themselves; cross-checked against the pinned expectations
+        in <code>playground-integrity.json</code> at load time.</p>
+    </section>
+
+    <section class="card">
+        <h2>Integrity verification on this load</h2>
+        <p>Mode: <code>@Integrity.Mode</code></p>
+        <p>Always verified: the shipped <code>playground-integrity.json</code> identity fields (ABI, versions, Rust
+        toolchain, target) for both bridges. Optional: re-hash the served <code>dotnet.native.*.wasm</code> in the
+        browser — enable with <code>?integrity=full</code> (costs ~1 s + a second ~21 MB fetch).</p>
+        <p class="muted">Source/build identity (repository commits, Cargo.lock hashes, staticlib SHA-256, exact build
+        commands) is provenance recorded in the manifest — it is not confused with the cryptographic artifact check.</p>
+        @if (!string.IsNullOrEmpty(Integrity.ManifestJson))
+        {
+            <details class="raw"><summary>playground-integrity.json (shipped with the app)</summary>
+                <pre>@Integrity.ManifestJson</pre>
+                <button type="button" class="mini" @onclick="@(() => Copy(Integrity.ManifestJson))">⧉ copy</button>
+            </details>
+        }
+    </section>
+</div>
+
+<div class="grid two">
+    <section class="card">
+        <h2>Where evaluation happens — and trap behavior</h2>
+        <p>100% in your browser tab (WebAssembly). This is a static site: no backend, no database, no analytics, no
+        telemetry. Nothing you type leaves your machine.</p>
+        <p><strong>Demo only:</strong> browser-local authorization is not a trusted enforcement boundary for protected
+        server resources. Enforcement belongs server-side, fail-closed on <code>IsCleanAllow</code>.</p>
+        <p><strong>Input guard (mandatory):</strong> every input is checked (max 256 KiB, bracket depth ≤ 64, JSON
+        depth ≤ 64) <em>before any native call</em>. This is deliberately minimal and is <em>not</em> comprehensive
+        DoS protection. The upstream Cedar parser has no depth limit: a policy nested deeper than the wasm stack
+        (~500 parens, below the guard only if the guard were bypassed) kills the tab with
+        <code>Maximum call stack size exceeded</code> — reload recovers. Dogwood rejects deep nesting gracefully at
+        depth 32 with a diagnostic. Web Worker isolation was investigated and deferred (see ARCHITECTURE.md): Blazor
+        WASM runs on the main thread and a worker would double the ~21 MB payload.</p>
+    </section>
+
+    <section class="card">
+        <h2>Libraries &amp; upstream</h2>
+        <ul class="links-list">
+            <li><a href="https://github.com/jenolaszlo-sketch/cedar-sharp" target="_blank" rel="noopener">CedarSharp</a> — pinned experimental browser-wasm adaptation (see <code>lib/PROVENANCE.md</code>)</li>
+            <li><a href="https://github.com/jenolaszlo-sketch/dogwood-sharp" target="_blank" rel="noopener">DogwoodSharp</a> + experimental <code>DogwoodSharp.CedarSharp</code> adapter</li>
+            <li><a href="https://github.com/cedar-policy/cedar" target="_blank" rel="noopener">cedar-policy/cedar</a> — Rust engine (cedar-policy 4.13.0 / cedar-policy-core 4.11.0)</li>
+            <li><a href="https://github.com/cedar-policy/dogwood" target="_blank" rel="noopener">cedar-policy/dogwood</a> — Dogwood language 1.1.2</li>
+            <li><a href="https://github.com/jenolaszlo-sketch/policy-playground" target="_blank" rel="noopener">policy-playground repository</a> — this app, source + build identity manifest</li>
+        </ul>
+        <p class="muted">Known limitations: <code>KNOWN-LIMITATIONS.md</code> in the repository. The Dogwood adapter is
+        experimental; temporal/provider values come only from the pinned trusted runtime, never from caller context.</p>
+    </section>
+</div>
+
+@code {
+    private CedarSharp.CedarVersion? _cedar;
+    private DogwoodSharp.DogwoodNativeVersion? _dogwood;
+    private string? _error;
+
+    protected override void OnInitialized()
+    {
+        try { Engines.EnsureVersions(); _cedar = Engines.CedarVersion; _dogwood = Engines.DogwoodVersion; }
+        catch (Exception ex) { _error = $"{ex.GetType().Name}: {ex.Message}"; }
+    }
+
+    private async Task Copy(string? text) { if (text is not null) await JS.InvokeVoidAsync("pg.copy", text); }
+}

@@ -1,0 +1,19 @@
+PASS home loads both real native engine identities
+PASS metadata, favicon and LinkedIn Open Graph image are present
+PASS first-load resource metrics captured (Brotli negotiated for wasm)
+PASS Cedar basic example evaluates to clean Allow with raw JSON
+PASS Cedar editors are editable and reset restores the original
+PASS Allow-with-policy-errors is visually distinct from clean Allow
+PASS Cedar parse errors are structured and contained
+PASS mandatory guard rejects stack-exhaustion-shaped policy before native call
+PASS Cedar forbid precedence example determines Deny
+PASS Dogwood parse, macro expansion, lowering and adapter evaluation work
+PASS temporal example uses the trusted runtime and allows with trusted history
+PASS About page discloses integrity mode and demo-only enforcement boundary
+PASS no uncaught page errors, failed requests or HTTP errors
+=== SUMMARY 13 passed, 0 failed ===
+=== LOGS ===
+[console.warning] [JavaScript Warning: "The WebAssembly exception handling 'try' instruction is deprecated and should no longer be used. Please recompile to use the 'try_table' instruction instead."]
+[console.warning] [JavaScript Warning: "The WebAssembly exception handling 'try' instruction is deprecated and should no longer be used. Please recompile to use the 'try_table' instruction instead."]
+[console.warning] [JavaScript Warning: "The WebAssembly exception handling 'try' instruction is deprecated and should no longer be used. Please recompile to use the 'try_table' instruction instead."]
+[console.warning] [JavaScript Warning: "The WebAssembly exception handling 'try' instruction is deprecated and should no longer be used. Please recompile to use the 'try_table' instruction instead."]

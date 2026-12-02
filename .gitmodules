@@ -1,0 +1,6 @@
+[submodule "external/cedar-sharp"]
+	path = external/cedar-sharp
+	url = https://github.com/jenolaszlo-sketch/cedar-sharp.git
+[submodule "external/dogwood-sharp"]
+	path = external/dogwood-sharp
+	url = https://github.com/jenolaszlo-sketch/dogwood-sharp.git

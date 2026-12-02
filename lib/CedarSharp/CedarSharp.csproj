@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- FEAS02 experimental copy of CedarSharp/src/CedarSharp (net10.0 only).
+       Differences from canonical: browser-wasm branch in NativeBridge (FEAS02-marked),
+       plus BrowserAssetIntegrity.cs. Public API unchanged. Assembly name kept as CedarSharp. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>CedarSharp</AssemblyName>
+    <RootNamespace>CedarSharp</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PolicySharp.Playground" />
+    <InternalsVisibleTo Include="PolicySharp.Playground.Core" />
+    <InternalsVisibleTo Include="PolicySharp.Playground.Tests" />
+  </ItemGroup>
+</Project>

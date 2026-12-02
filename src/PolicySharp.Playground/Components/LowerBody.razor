@@ -1,0 +1,59 @@
+@using DogwoodSharp
+@inject IJSRuntime JS
+
+<p>
+    @if (Result.ArtifactsExported) { <span class="badge ok">exported</span> }
+    else { <span class="badge bad">not exported</span> }
+    rules: @Result.RuleCount · self-contained Cedar: <strong>@(Result.SelfContainedCedar ? "yes" : "no (trusted-runtime fields reserved)")</strong>
+    · validation passed: @(Result.Validation.ValidationPassed ? "yes" : "no")
+</p>
+@if (Result.StageError is { } se)
+{
+    <p class="error">Stage error @se.Stage / @se.Category: @se.Message</p>
+}
+@if (Result.Validation.ValidationErrors.Length > 0)
+{
+    <ul class="diags">
+        @foreach (var f in Result.Validation.ValidationErrors)
+        {
+            <li class="diag err"><span class="chip">@f.Category</span> @f.Message@(f.Location is { } l ? $" (bytes {l.Offset}..{l.Offset + l.Length})" : "")</li>
+        }
+    </ul>
+}
+@if (Result.Validation.ValidationWarnings.Length > 0)
+{
+    <ul class="diags">
+        @foreach (var f in Result.Validation.ValidationWarnings)
+        {
+            <li class="diag warn"><span class="chip">@f.Category</span> @f.Message</li>
+        }
+    </ul>
+}
+@if (Result.Rules.Length > 0)
+{
+    <h3>Rule identifiers &amp; macro-expanded source</h3>
+    <table class="rules">
+        <thead><tr><th>rule</th><th>lowered Cedar policy id</th><th>expanded Dogwood source</th></tr></thead>
+        <tbody>
+            @foreach (var r in Result.Rules)
+            {
+                <tr><td>@r.RuleIndex</td><td><span class="chip">@r.CedarPolicyId</span></td><td><code>@r.SourceText</code></td></tr>
+            }
+        </tbody>
+    </table>
+}
+@if (Result.ArtifactsExported)
+{
+    <h3>Lowered Cedar policies</h3>
+    <div class="editor"><div class="editor-head"><span>cedarPolicyText</span><button type="button" class="mini" @onclick="@(() => Copy(Result.CedarPolicyText))">⧉ copy</button></div>
+    <pre class="codeblock">@Result.CedarPolicyText</pre></div>
+    <details class="raw"><summary>Augmented Cedar schema (Cedar syntax)</summary>
+        <div class="editor-head"><button type="button" class="mini" @onclick="@(() => Copy(Result.CedarSchemaText))">⧉ copy</button></div>
+        <pre class="codeblock">@Result.CedarSchemaText</pre>
+    </details>
+}
+
+@code {
+    [Parameter] public DogwoodLoweredPolicySet Result { get; set; } = null!;
+    private async Task Copy(string? text) { if (text is not null) await JS.InvokeVoidAsync("pg.copy", text); }
+}

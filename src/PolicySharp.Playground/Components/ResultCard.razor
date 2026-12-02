@@ -1,0 +1,41 @@
+@inject IJSRuntime JS
+
+<div class="result">
+    <div class="result-head">
+        <strong>@Title</strong>
+        @if (View.Ran) { <span class="ms">@View.Ms ms</span> }
+        @if (!string.IsNullOrEmpty(View.RawJson))
+        {
+            <button type="button" class="mini" @onclick="@(() => Copy(View.RawJson))">⧉ copy raw</button>
+        }
+    </div>
+
+    @if (View.Guard is not null)
+    {
+        <p class="guard-reject">🚫 Rejected by the input guard <em>before any native call</em>: @View.Guard</p>
+    }
+    else if (View.Error is not null)
+    {
+        <p class="error">⚠ Contained error (no decision): @View.Error</p>
+    }
+    else if (View is { Ran: true, Payload: not null })
+    {
+        @ChildContent
+    }
+
+    @if (!string.IsNullOrEmpty(View.RawJson))
+    {
+        <details class="raw">
+            <summary>Raw engine response</summary>
+            <pre>@View.RawJson</pre>
+        </details>
+    }
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public OpView View { get; set; } = null!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private async Task Copy(string? text) { if (text is not null) await JS.InvokeVoidAsync("pg.copy", text); }
+}

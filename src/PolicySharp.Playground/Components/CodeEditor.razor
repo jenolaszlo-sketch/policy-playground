@@ -1,0 +1,27 @@
+@inject IJSRuntime JS
+
+<div class="editor">
+    <div class="editor-head">
+        <label>@Label</label>
+        <span class="muted">@((Value ?? "").Length) chars</span>
+        <button type="button" class="mini" @onclick="Copy" title="Copy to clipboard">⧉ copy</button>
+    </div>
+    <textarea value="@Value" @oninput="OnInput" rows="@Rows" spellcheck="false" wrap="off"></textarea>
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public int Rows { get; set; } = 8;
+
+    private async Task OnInput(ChangeEventArgs args)
+    {
+        await ValueChanged.InvokeAsync(args.Value?.ToString());
+    }
+
+    private async Task Copy()
+    {
+        if (Value is not null) await JS.InvokeVoidAsync("pg.copy", Value);
+    }
+}

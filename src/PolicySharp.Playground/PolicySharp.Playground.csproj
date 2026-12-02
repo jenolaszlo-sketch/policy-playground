@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!-- PolicySharp.Playground: standalone Blazor WebAssembly app (no backend). Both Rust
+       bridges (built from the pinned submodules by tools/build-bridges.ps1) are statically
+       linked into dotnet.native.wasm; the managed libraries are the FEAS-02-adapted
+       pinned copies under lib/. Evaluation is browser-local only.
+       Build note: pass -p:EmscriptenSdkToolsPath=<patched emsdk tools dir> on machines where
+       the wasm-opt 117 vs Emscripten 3.1.56 flag mismatch applies (see README.md). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>PolicySharp.Playground</RootNamespace>
+    <AssemblyName>PolicySharp.Playground</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <WasmBuildNative>true</WasmBuildNative>
+    <!-- staticlib locations; overridable for CI -->
+    <CedarStaticLib Condition="'$(CedarStaticLib)' == ''">$(MSBuildThisFileDirectory)..\..\artifacts\native\libcedarsharp_native.a</CedarStaticLib>
+    <DogwoodStaticLib Condition="'$(DogwoodStaticLib)' == ''">$(MSBuildThisFileDirectory)..\..\artifacts\native\libdogwoodsharp_bridge.a</DogwoodStaticLib>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PolicySharp.Playground.Core\PolicySharp.Playground.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- rhai (dogwood dep) emits i64.trunc_sat_*; the .NET 10.0.15 wasm-opt pass needs this flag -->
+    <WasmOptConfigurationFlags Include="--enable-nontrapping-float-to-int" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Rust staticlibs built with their own pinned toolchains (cedar: 1.94.0, dogwood: 1.99.1),
+         wasm32-unknown-emscripten, lockfile enforced. Library names = .a file stems, registered
+         for the PInvoke table by the [DllImport] declarations inside the lib/ projects. -->
+    <NativeFileReference Include="$(CedarStaticLib)" />
+    <NativeFileReference Include="$(DogwoodStaticLib)" />
+    <EmccExportedFunction Include="_dogwoodsharp_abi_version" />
+    <EmccExportedFunction Include="_dogwoodsharp_call_v1" />
+    <EmccExportedFunction Include="_dogwoodsharp_free_v1" />
+    <EmccExportedFunction Include="_cedarsharp_abi_version" />
+    <EmccExportedFunction Include="_cedarsharp_call_v1" />
+    <EmccExportedFunction Include="_cedarsharp_free_v1" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Shared playground core: the FEAS-02 input guard, the native-vs-WASM parity scenario,
+       and the verified example scenarios. Referenced by the Blazor WASM app and by the
+       native test runner, so both execute identical code. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PolicySharp.Playground.Core</RootNamespace>
+    <AssemblyName>PolicySharp.Playground.Core</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\lib\CedarSharp\CedarSharp.csproj" />
+    <ProjectReference Include="..\..\lib\DogwoodSharp\DogwoodSharp.csproj" />
+    <ProjectReference Include="..\..\lib\DogwoodSharp.CedarSharp\DogwoodSharp.CedarSharp.csproj" />
+  </ItemGroup>
+
+</Project>

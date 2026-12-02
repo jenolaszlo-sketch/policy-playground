@@ -1,0 +1,23 @@
+@using DogwoodSharp
+
+@if (Result.Success)
+{
+    <p><span class="badge ok">parsed</span> @Result.PolicyCount policy/policies</p>
+}
+else
+{
+    <p><span class="badge bad">parse failed</span> — @Result.Diagnostics.Length diagnostic(s)</p>
+}
+@if (Result.Diagnostics.Length > 0)
+{
+    <ul class="diags">
+        @foreach (var d in Result.Diagnostics)
+        {
+            <li class="diag err"><span class="chip">@d.Category</span> @d.Message@(d.Location is { } l ? $" (bytes {l.Offset}..{l.Offset + l.Length})" : "")</li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter] public PolicyParseResult Result { get; set; } = null!;
+}

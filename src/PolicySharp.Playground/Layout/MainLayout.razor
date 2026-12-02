@@ -1,0 +1,33 @@
+@inherits LayoutComponentBase
+
+<div class="page">
+    <header class="topbar">
+        <a class="brand" href="">
+            <img src="favicon.svg" alt="" width="28" height="28" />
+            <span>PolicySharp <strong>Playground</strong></span>
+        </a>
+        <nav>
+            <NavLink href="" Match="NavLinkMatch.All">Home</NavLink>
+            <NavLink href="cedar">Cedar</NavLink>
+            <NavLink href="dogwood">Dogwood</NavLink>
+            <NavLink href="about">About &amp; integrity</NavLink>
+        </nav>
+        <span class="badge-local" title="All policy parsing, validation and authorization runs locally in this browser tab (WebAssembly). Nothing is sent to any server.">
+            ⚡ runs 100% in your browser
+        </span>
+    </header>
+    <main>
+        @Body
+    </main>
+    <footer class="footer">
+        <span>
+            Demo only — browser-local evaluation is <strong>not a trusted enforcement boundary</strong> for protected server resources.
+        </span>
+        <span class="links">
+            <a href="https://github.com/jenolaszlo-sketch/cedar-sharp" target="_blank" rel="noopener">CedarSharp</a> ·
+            <a href="https://github.com/jenolaszlo-sketch/dogwood-sharp" target="_blank" rel="noopener">DogwoodSharp</a> ·
+            <a href="https://github.com/cedar-policy/cedar" target="_blank" rel="noopener">upstream Cedar</a> ·
+            <a href="https://github.com/cedar-policy/dogwood" target="_blank" rel="noopener">upstream Dogwood</a>
+        </span>
+    </footer>
+</div>

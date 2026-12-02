@@ -1,0 +1,116 @@
+@page "/cedar"
+@inject EngineServices Engines
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>Cedar playground — PolicySharp</PageTitle>
+
+<h1>Cedar playground</h1>
+<p class="lede">Powered by <strong>CedarSharp</strong> wrapping the official <code>cedar-policy</code> engine, running as
+WebAssembly in this tab. Every input passes a mandatory size/nesting guard before any native call.</p>
+
+<div class="toolbar">
+    <label>Example:
+        <select value="@exampleId" @onchange="SelectExample">
+            <option value="">— custom —</option>
+            @foreach (var e in Examples.All.Where(e => e.Engine == "cedar"))
+            {
+                <option value="@e.Id">@e.Title</option>
+            }
+        </select>
+    </label>
+    <button type="button" class="btn" @onclick="ResetExample" disabled="@(exampleId == "")">↺ reset example</button>
+    <span class="muted">@example?.Expected</span>
+</div>
+
+@if (!string.IsNullOrEmpty(example?.Description))
+{
+    <p class="hint">@example!.Description</p>
+}
+
+<div class="grid editor-results">
+    <section class="card">
+        <CodeEditor Label="Policies (Cedar)" @bind-Value="policies" Rows="7" />
+        <CodeEditor Label="Schema (Cedar schema syntax; empty = no schema)" @bind-Value="schema" Rows="5" />
+        <CodeEditor Label="Entities (Cedar JSON array)" @bind-Value="entities" Rows="5" />
+        <div class="grid three">
+            <div class="editor"><div class="editor-head"><label>Principal</label></div>
+                <input @bind="principal" spellcheck="false" /></div>
+            <div class="editor"><div class="editor-head"><label>Action</label></div>
+                <input @bind="action" spellcheck="false" /></div>
+            <div class="editor"><div class="editor-head"><label>Resource</label></div>
+                <input @bind="resource" spellcheck="false" /></div>
+        </div>
+        <CodeEditor Label="Request context (JSON object)" @bind-Value="context" Rows="3" />
+        <label class="check"><input type="checkbox" @bind="validateWithSchema" /> validate request against schema when one is provided</label>
+        <div class="actions">
+            <button class="btn" @onclick="DoCheckPolicies">Parse policies</button>
+            <button class="btn" @onclick="DoCheckSchema">Parse schema</button>
+            <button class="btn" @onclick="DoValidate">Validate policies</button>
+            <button class="btn primary" @onclick="DoAuthorize">Authorize ⚡</button>
+        </div>
+        @if (example is not null)
+        {
+            <details class="cs-example">
+                <summary>Corresponding C# usage</summary>
+                <pre>@example.CsharpUsage</pre>
+                <button type="button" class="mini" @onclick="@(() => Copy(example.CsharpUsage))">⧉ copy</button>
+            </details>
+        }
+    </section>
+
+    <section class="card results">
+        <h2>Results</h2>
+        @if (checkPoliciesView is not null) { <ResultCard View="checkPoliciesView" Title="Policy parsing"><CedarCheckBody Result="(CedarSharp.CedarCheckResult)checkPoliciesView.Payload!" /></ResultCard> }
+        @if (checkSchemaView is not null) { <ResultCard View="checkSchemaView" Title="Schema parsing"><CedarCheckBody Result="(CedarSharp.CedarCheckResult)checkSchemaView.Payload!" /></ResultCard> }
+        @if (validateView is not null) { <ResultCard View="validateView" Title="Policy validation"><ValidateBody Result="(CedarSharp.CedarValidationResult)validateView.Payload!" /></ResultCard> }
+        @if (authView is not null) { <ResultCard View="authView" Title="Authorization"><AuthBody Result="(CedarSharp.CedarAuthorizationResult)authView.Payload!" /></ResultCard> }
+        @if (checkPoliciesView is null && checkSchemaView is null && validateView is null && authView is null)
+        {
+            <p class="muted">Run an operation to see structured results, diagnostics and the raw engine response here.</p>
+        }
+    </section>
+</div>
+
+@code {
+    private string exampleId = "";
+    private PlaygroundExample? example;
+    private string policies = "", schema = "", entities = "[]", context = "{}", principal = "", action = "", resource = "";
+    private bool validateWithSchema = true;
+
+    private OpView? checkPoliciesView, checkSchemaView, validateView, authView;
+
+    protected override void OnInitialized()
+    {
+        var query = new Uri(Nav.Uri).Query;
+        var match = System.Text.RegularExpressions.Regex.Match(query, @"[?&]example=([^&]+)");
+        if (match.Success) LoadExample(match.Groups[1].Value);
+        else LoadExample("cedar-basic-allow");
+    }
+
+    private void LoadExample(string id)
+    {
+        example = Examples.Find(id);
+        if (example is null) return;
+        exampleId = example.Id;
+        policies = example.Policies; schema = example.Schema; entities = example.Entities;
+        context = example.Context; principal = example.Principal; action = example.Action; resource = example.Resource;
+        checkPoliciesView = checkSchemaView = validateView = authView = null;
+    }
+
+    private void ResetExample() { if (example is not null) LoadExample(example.Id); }
+
+    private void SelectExample(ChangeEventArgs args)
+    {
+        var id = args.Value?.ToString() ?? "";
+        if (!string.IsNullOrEmpty(id)) LoadExample(id);
+        else { exampleId = ""; example = null; }
+    }
+
+    private void DoCheckPolicies() => checkPoliciesView = Engines.CheckPolicies(policies);
+    private void DoCheckSchema() => checkSchemaView = Engines.CheckSchema(schema);
+    private void DoValidate() => validateView = Engines.Validate(policies, schema);
+    private void DoAuthorize() => authView = Engines.Authorize(policies, schema, entities, context, principal, action, resource, validateWithSchema);
+
+    private async Task Copy(string? text) { if (text is not null) await JS.InvokeVoidAsync("pg.copy", text); }
+}

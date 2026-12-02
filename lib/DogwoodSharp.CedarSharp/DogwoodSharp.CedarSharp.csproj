@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- FEAS02 experimental copy of dogwood-sharp/src/DogwoodSharp.CedarSharp (net10.0 only).
+       PackageReference CedarSharp replaced by a project reference to the experimental
+       CedarSharp copy; assembly name kept as DogwoodSharp.CedarSharp (friend of DogwoodSharp). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>DogwoodSharp.CedarSharp</AssemblyName>
+    <RootNamespace>DogwoodSharp.Experimental.CedarSharp</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DogwoodSharp\DogwoodSharp.csproj" />
+    <ProjectReference Include="..\CedarSharp\CedarSharp.csproj" />
+  </ItemGroup>
+</Project>

@@ -33,6 +33,7 @@ internal static class Program
 
         RunSection("FEAS-02 77-key native baseline parity", () => CheckParity(outputDir));
         RunSection("11 verified editable examples", CheckExamples);
+        RunSection("direct Cedar vs Dogwood adapter comparison", CheckComparison);
         RunSection("mandatory guard and stack-exhaustion regressions", CheckGuard);
         RunSection("structured error handling and fail-closed adapter", CheckErrors);
         RunSection("400 repeated evaluations", CheckRepeatedEvaluations);
@@ -243,6 +244,39 @@ internal static class Program
             Check(!denied.OperationFailed && denied.Decision == AdapterDecision.Deny && !denied.Authorized,
                 "dogwood-temporal: empty trusted history denies", Describe(denied));
         }
+    }
+
+    private static void CheckComparison()
+    {
+        var lowering = Examples.Find("dogwood-lower-evaluate")!;
+        var allow = Comparison.Compare(lowering);
+        Check(allow.Agreement && allow.AdapterVerdict.StartsWith("Allow", StringComparison.Ordinal) &&
+              allow.CedarVerdict.StartsWith("Allow", StringComparison.Ordinal),
+            "comparison: adapter and direct lowered Cedar agree on clean Allow",
+            $"{allow.AdapterVerdict} / {allow.CedarVerdict}");
+        Check(allow.AdapterDeterminingPolicyIds.Count == 2 && allow.CedarDeterminingPolicyIds.Count == 2,
+            "comparison: both paths report both determining policies",
+            $"adapter={string.Join(",", allow.AdapterDeterminingPolicyIds)}; cedar={string.Join(",", allow.CedarDeterminingPolicyIds)}");
+        Check(allow.LoweredCedarPolicyText.Length > 0 && allow.LoweredCedarSchemaText.Length > 0,
+            "comparison: lowered Cedar text and augmented schema are exposed",
+            $"policyText={allow.LoweredCedarPolicyText.Length} bytes; schema={allow.LoweredCedarSchemaText.Length} bytes");
+
+        var deny = Comparison.Compare(lowering.Policies, lowering.Schema, lowering.Macros, lowering.Distincter,
+            lowering.Context, lowering.Entities, lowering.Principal, "App::Action::\"write\"", lowering.Resource);
+        Check(deny.Agreement && deny.AdapterVerdict == "Deny" && deny.CedarVerdict == "Deny",
+            "comparison: adapter and direct Cedar agree on Deny",
+            $"{deny.AdapterVerdict} / {deny.CedarVerdict}");
+
+        var macros = Comparison.Compare(Examples.Find("dogwood-macros")!);
+        Check(macros.Agreement && macros.AdapterVerdict.StartsWith("Allow", StringComparison.Ordinal),
+            "comparison: macro-expanded lowering agrees",
+            $"{macros.AdapterVerdict} / {macros.CedarVerdict}");
+
+        var temporal = Examples.Find("dogwood-temporal")!;
+        var rejected = Throws<InvalidOperationException>(() => Comparison.Compare(temporal),
+            "comparison: non-self-contained temporal lowering is rejected");
+        Check(rejected?.Message.Contains("self-contained", StringComparison.OrdinalIgnoreCase) == true,
+            "comparison: rejection explains the self-contained limitation", rejected?.Message);
     }
 
     private static EngineAuthorizationResult Authorize(CedarEngine engine, PlaygroundExample example,

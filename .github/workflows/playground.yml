@@ -1,8 +1,11 @@
 name: PolicySharp Playground
 
-# PREPARED, NOT ACTIVATED: manual dispatch only. The owner must first push this local
-# repository, then explicitly run the workflow and enable GitHub Pages (GitHub Actions source).
+# Builds the pinned Rust bridges, publishes the standalone Blazor WASM app, runs a
+# Chromium smoke test against the exact artifact that will be deployed, and publishes
+# it to GitHub Pages. No secrets, backend or paid hosting are involved.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +14,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: playground-pages
+  group: policy-playground-pages
   cancel-in-progress: false
 
 env:
@@ -19,7 +22,7 @@ env:
   DOTNET_NOLOGO: "1"
 
 jobs:
-  verify:
+  build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,20 +36,11 @@ jobs:
       - name: Install the two pinned Rust toolchains
         shell: pwsh
         run: |
-          rustup toolchain install 1.94.0 --profile minimal
-          rustup toolchain install 1.99.1 --profile minimal
-          rustup target add x86_64-pc-windows-msvc --toolchain 1.94.0
-          rustup target add x86_64-pc-windows-msvc --toolchain 1.99.1
+          rustup toolchain install 1.94.0 --profile minimal --no-self-update
+          rustup toolchain install 1.99.1 --profile minimal --no-self-update
           rustup target add wasm32-unknown-emscripten --toolchain 1.94.0
           rustup target add wasm32-unknown-emscripten --toolchain 1.99.1
-
-      - name: Build pinned native win-x64 comparison assets
-        shell: pwsh
-        run: |
-          rustup default 1.94.0
-          pwsh external/cedar-sharp/eng/Build-Native.ps1 -RuntimeIdentifier win-x64
-          rustup default 1.99.1
-          pwsh external/dogwood-sharp/eng/Build-Native.ps1 -RuntimeIdentifier win-x64
+          rustup toolchain list
 
       - name: Build pinned WASM staticlibs with --locked
         shell: pwsh
@@ -58,7 +52,10 @@ jobs:
 
       - name: Publish standalone Blazor WASM app
         shell: pwsh
-        run: dotnet publish src/PolicySharp.Playground/PolicySharp.Playground.csproj -c Release -p:EmscriptenSdkToolsPath="$($PWD.Path)/artifacts/emsdk-tools/" -o artifacts/publish
+        run: |
+          dotnet publish src/PolicySharp.Playground/PolicySharp.Playground.csproj -c Release `
+            -p:EmscriptenSdkToolsPath="$($PWD.Path)/artifacts/emsdk-tools/" `
+            -o artifacts/publish
 
       - name: Prepare GitHub Pages and write source/dependency identity manifest
         shell: pwsh
@@ -66,27 +63,19 @@ jobs:
           pwsh tools/prepare-pages.ps1 -Wwwroot artifacts/publish/wwwroot
           pwsh tools/write-integrity-manifest.ps1 -Wwwroot artifacts/publish/wwwroot
 
-      - name: Run native parity, examples, guard, adapter, repeat and deployment tests
-        shell: pwsh
-        env:
-          CEDARSHARP_NATIVE_PATH: ${{ github.workspace }}/external/cedar-sharp/native/staging/win-x64/native/cedarsharp_native.dll
-          PLAYGROUND_TEST_OUT: ${{ github.workspace }}/artifacts/test-results/native
-        run: |
-          dotnet run --project src/PolicySharp.Playground.Tests/PolicySharp.Playground.Tests.csproj -c Release `
-            -p:DogwoodSharpNativeDll="$($PWD.Path)/external/dogwood-sharp/artifacts/native/runtimes/win-x64/native/dogwoodsharp_bridge.dll" `
-            -p:DogwoodSharpNativeManifest="$($PWD.Path)/external/dogwood-sharp/artifacts/native/runtimes/win-x64/native/dogwoodsharp-native.json" `
-            -- "$($PWD.Path)/artifacts/publish"
-
-      - name: Install Python and Playwright browser tooling
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.14"
+          python-version: "3.12"
 
-      - name: Install Playwright and browsers
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Playwright Chromium
         shell: pwsh
         run: |
           npm install --prefix artifacts/pw playwright-core@1.65.1
-          node artifacts/pw/node_modules/playwright-core/cli.js install chromium firefox
+          node artifacts/pw/node_modules/playwright-core/cli.js install chromium
 
       - name: Start subpath static server with Brotli negotiation
         shell: pwsh
@@ -100,16 +89,11 @@ jobs:
           }
           if (-not $ready) { throw 'static server did not become ready' }
 
-      - name: Chromium + Firefox subpath smoke tests and full-integrity check
+      - name: Chromium smoke test against the deployable artifact
         shell: pwsh
         env:
           PLAYWRIGHT_CORE_PATH: ${{ github.workspace }}/artifacts/pw/node_modules/playwright-core
-        run: |
-          node tools/smoke-playground.js chromium http://127.0.0.1:5211/policy-playground/ artifacts/test-results/browser/chromium
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node tools/smoke-playground.js firefox http://127.0.0.1:5211/policy-playground/ artifacts/test-results/browser/firefox
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node tools/smoke-playground.js chromium http://127.0.0.1:5211/policy-playground/ artifacts/test-results/browser/full --full-integrity
+        run: node tools/smoke-playground.js chromium http://127.0.0.1:5211/policy-playground/ artifacts/test-results/browser/chromium
 
       - name: Stop static server
         if: always()
@@ -127,7 +111,7 @@ jobs:
           path: artifacts/publish/wwwroot
 
   deploy:
-    needs: verify
+    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages

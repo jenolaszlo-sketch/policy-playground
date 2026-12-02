@@ -1,0 +1,153 @@
+@page "/compare"
+@inject EngineServices Engines
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>Compare Dogwood and Cedar — PolicySharp Playground</PageTitle>
+
+<h1>Compare Dogwood and Cedar</h1>
+<p class="lede">
+    Lower a self-contained Dogwood policy set once, then evaluate the <em>same</em> request twice:
+    through the <span class="badge exp">EXPERIMENTAL</span> <code>DogwoodSharp.CedarSharp</code> adapter
+    and directly against the lowered Cedar policy set with CedarSharp. Agreement is reported for
+    <strong>this example only</strong>; it is not a claim of general language equivalence.
+    Temporal/provider rules need a trusted runtime and are compared on the Dogwood page instead.
+</p>
+
+<div class="toolbar">
+    <label>Example:
+        <select value="@exampleId" @onchange="SelectExample">
+            <option value="">— custom —</option>
+            @foreach (var e in Examples.All.Where(e => e.Engine == "dogwood" && string.IsNullOrEmpty(e.TrustedRuntimeJson)))
+            {
+                <option value="@e.Id">@e.Title</option>
+            }
+        </select>
+    </label>
+    <button type="button" class="btn" @onclick="ResetExample" disabled="@(exampleId == "")">↺ reset example</button>
+    <span class="muted">@example?.Expected</span>
+</div>
+
+@if (!string.IsNullOrEmpty(example?.Description))
+{
+    <p class="hint">@example!.Description</p>
+}
+
+<div class="grid editor-results">
+    <section class="card">
+        <CodeEditor Label="Dogwood policies" @bind-Value="policies" Rows="8" />
+        <CodeEditor Label="Action schema (Cedar .cedarschema text)" @bind-Value="schema" Rows="7" />
+        <CodeEditor Label="Macro library (optional Dogwood `def` source)" @bind-Value="macros" Rows="3" />
+        <div class="editor"><div class="editor-head"><label>Distincter (optional)</label></div>
+            <input @bind="distincter" spellcheck="false" /></div>
+        <CodeEditor Label="Entities (Cedar JSON array)" @bind-Value="entities" Rows="4" />
+        <div class="grid three">
+            <div class="editor"><div class="editor-head"><label>Principal</label></div>
+                <input @bind="principal" spellcheck="false" /></div>
+            <div class="editor"><div class="editor-head"><label>Action</label></div>
+                <input @bind="action" spellcheck="false" /></div>
+            <div class="editor"><div class="editor-head"><label>Resource</label></div>
+                <input @bind="resource" spellcheck="false" /></div>
+        </div>
+        <CodeEditor Label="Request context (JSON object)" @bind-Value="context" Rows="3" />
+        <div class="actions">
+            <button class="btn primary" @onclick="DoCompare">Evaluate both ⚖</button>
+        </div>
+        @if (example is not null)
+        {
+            <details class="cs-example">
+                <summary>Corresponding C# usage</summary>
+                <pre>@example.CsharpUsage</pre>
+                <button type="button" class="mini" @onclick="@(() => Copy(example.CsharpUsage))">⧉ copy</button>
+            </details>
+        }
+    </section>
+
+    <section class="card results">
+        <h2>Comparison</h2>
+        @if (compareView is not null)
+        {
+            <ResultCard View="compareView" Title="Adapter vs direct Cedar comparison">
+                @if (compareView is { Payload: ComparisonOutcome run })
+                {
+                    <div class="decision-row">
+                        <span class="badge @(run.Agreement ? "ok" : "warn")">@(run.Agreement ? "AGREE" : "DISAGREE")</span>
+                        <span class="muted">same request · lowered once · evaluated twice</span>
+                    </div>
+                    <table class="compare-table">
+                        <tbody>
+                            <tr>
+                                <th scope="row">Dogwood → Cedar through the experimental adapter</th>
+                                <td>@run.AdapterVerdict</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Lowered Cedar evaluated directly with CedarSharp</th>
+                                <td>@run.CedarVerdict</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="small">
+                        @(run.Agreement
+                            ? "Both paths produced the same decision for this request. This demonstrates agreement for this specific example only."
+                            : "The two paths did not produce the same decision. The difference is reported rather than hidden; it is a property of this example, not a general statement about the two languages.")
+                    </p>
+                    <p class="small"><strong>Adapter detail:</strong> <code>@run.AdapterDetail</code></p>
+                    <p class="small"><strong>Direct Cedar detail:</strong> <code>@run.CedarDetail</code></p>
+
+                    <div class="editor-head">
+                        <label>Lowered Cedar policy text</label>
+                        <button type="button" class="mini" @onclick="@(() => Copy(run.LoweredCedarPolicyText))">⧉ copy</button>
+                    </div>
+                    <pre>@run.LoweredCedarPolicyText</pre>
+                    <details class="raw">
+                        <summary>Augmented Cedar schema</summary>
+                        <pre>@run.LoweredCedarSchemaText</pre>
+                    </details>
+                }
+            </ResultCard>
+        }
+        else
+        {
+            <p class="muted">Run the comparison to see the adapter decision, the direct Cedar decision, and the lowered artifacts.</p>
+        }
+    </section>
+</div>
+
+@code {
+    private string exampleId = "";
+    private PlaygroundExample? example;
+    private string policies = "", schema = "", macros = "", distincter = "", entities = "[]", context = "{}", principal = "", action = "", resource = "";
+    private OpView? compareView;
+
+    protected override void OnInitialized()
+    {
+        var query = new Uri(Nav.Uri).Query;
+        var match = System.Text.RegularExpressions.Regex.Match(query, @"[?&]example=([^&]+)");
+        LoadExample(match.Success ? match.Groups[1].Value : "dogwood-lower-evaluate");
+    }
+
+    private void LoadExample(string id)
+    {
+        example = Examples.Find(id);
+        if (example is null) return;
+        exampleId = example.Id;
+        policies = example.Policies; schema = example.Schema; macros = example.Macros; distincter = example.Distincter;
+        entities = example.Entities; context = example.Context;
+        principal = example.Principal; action = example.Action; resource = example.Resource;
+        compareView = null;
+    }
+
+    private void ResetExample() { if (example is not null) LoadExample(example.Id); }
+
+    private void SelectExample(ChangeEventArgs args)
+    {
+        var id = args.Value?.ToString() ?? "";
+        if (!string.IsNullOrEmpty(id)) LoadExample(id);
+        else { exampleId = ""; example = null; }
+    }
+
+    private void DoCompare() =>
+        compareView = Engines.Compare(policies, schema, macros, distincter, entities, context, principal, action, resource);
+
+    private async Task Copy(string? text) { if (text is not null) await JS.InvokeVoidAsync("pg.copy", text); }
+}

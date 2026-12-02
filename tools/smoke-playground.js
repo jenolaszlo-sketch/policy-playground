@@ -205,6 +205,21 @@ const base = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
   });
   await screenshot(browserName === 'chromium' ? 'dogwood-temporal-allow' : `${browserName}-temporal`);
 
+  await check('Compare page shows adapter and direct lowered Cedar agree', async () => {
+    await page.goto(base + 'compare?example=dogwood-lower-evaluate', { waitUntil: 'load' });
+    const evaluate = page.getByRole('button', { name: /Evaluate both/ });
+    await evaluate.waitFor({ timeout: 300000 });
+    await evaluate.click();
+    const result = page.locator('.result').filter({ hasText: 'Adapter vs direct Cedar comparison' });
+    await result.locator('.badge.ok').waitFor();
+    const text = await result.innerText();
+    if (!text.includes('AGREE')) throw new Error(text);
+    if (!text.includes('permit') && !text.includes('forbid')) throw new Error('lowered Cedar policy text missing');
+    if (!text.includes('Lowered Cedar policy text')) throw new Error('lowered policy section missing');
+    return text.match(/AGREE[^\n]*/)?.[0];
+  });
+  await screenshot(browserName === 'chromium' ? 'compare-agree' : `${browserName}-compare`);
+
   await check('About page discloses integrity mode and demo-only enforcement boundary', async () => {
     await page.goto(base + 'about' + (fullIntegrity ? '?integrity=full' : ''), { waitUntil: 'load' });
     await page.getByRole('heading', { name: 'About, build identity & integrity' }).waitFor({ timeout: 300000 });

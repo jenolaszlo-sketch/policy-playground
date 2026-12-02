@@ -218,6 +218,35 @@ public sealed class EngineServices
         });
     }
 
+    // ---- comparison operation (direct Cedar vs Dogwood adapter) ----
+    public OpView Compare(string source, string schemaText, string macros, string distincter,
+        string entities, string context, string principal, string action, string resource)
+    {
+        var g = GuardText(source, "dogwood policies") ?? GuardText(schemaText, "schema")
+            ?? (string.IsNullOrWhiteSpace(macros) ? null : GuardText(macros, "macros"))
+            ?? (string.IsNullOrWhiteSpace(distincter) ? null : GuardText(distincter, "distincter"))
+            ?? GuardJson(entities, "entities") ?? GuardJson(context, "context")
+            ?? GuardText(principal, "principal") ?? GuardText(action, "action") ?? GuardText(resource, "resource");
+        return Run("Compare (adapter vs direct Cedar)", GuardOrNull(g), () =>
+        {
+            var outcome = Comparison.Compare(source, schemaText, macros, distincter, context, entities,
+                principal, action, resource);
+            var raw = JsonSerializer.Serialize(new
+            {
+                agreement = outcome.Agreement,
+                adapterVerdict = outcome.AdapterVerdict,
+                cedarVerdict = outcome.CedarVerdict,
+                adapterDetail = outcome.AdapterDetail,
+                cedarDetail = outcome.CedarDetail,
+                adapterDeterminingPolicyIds = outcome.AdapterDeterminingPolicyIds,
+                cedarDeterminingPolicyIds = outcome.CedarDeterminingPolicyIds,
+                loweredCedarPolicyText = outcome.LoweredCedarPolicyText,
+                loweredCedarSchemaText = outcome.LoweredCedarSchemaText
+            }, new JsonSerializerOptions { WriteIndented = true });
+            return ((object)outcome, raw);
+        });
+    }
+
     /// <summary>The evaluated adapter outcome, kept alongside the authorizer metadata.</summary>
     public sealed record AdapterEval(
         IReadOnlyList<string> PolicyIds, bool SelfContained, bool UsedTrustedRuntime,

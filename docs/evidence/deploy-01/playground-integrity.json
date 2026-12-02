@@ -1,0 +1,79 @@
+{
+    "manifestVersion":  1,
+    "kind":  "policysharp-playground-browser-integrity",
+    "note":  "Identity fields are always verified. The served wasm SHA-256 is re-hashed only in explicit full mode. Provenance records the source/build identity; it is not represented as a served-asset verification.",
+    "generatedAtUtc":  "2026-12-02T05:37:33.9045724Z",
+    "dotnetSdk":  "10.0.401",
+    "publishCommand":  "dotnet publish src/PolicySharp.Playground/PolicySharp.Playground.csproj -c Release -o \u003cpublish-dir\u003e (add the documented EmscriptenSdkToolsPath override when required)",
+    "assets":  {
+                   "_framework/dotnet.native.n7d78dcgd9.wasm":  {
+                                                                    "bytes":  21397202,
+                                                                    "sha256":  "a35a16d41991e83964bcc1a97766057ac4b15837e8da208283aa6cf4f0c39ba2"
+                                                                }
+               },
+    "cedarsharp":  {
+                       "rid":  "browser-wasm",
+                       "target":  "wasm32-unknown-emscripten",
+                       "abiVersion":  1,
+                       "sdkVersion":  "4.13.0",
+                       "bridgeVersion":  "0.1.0",
+                       "rustVersion":  "1.94.0",
+                       "features":  [
+                                        "datetime",
+                                        "decimal",
+                                        "ipaddr"
+                                    ]
+                   },
+    "dogwoodsharp":  {
+                         "manifestVersion":  1,
+                         "rid":  "browser-wasm",
+                         "file":  "libdogwoodsharp_bridge",
+                         "sha256":  "d62f466d7f8451fe8ff260daf0a3c874eef5b14673082dc3814ee78616a0fe2d",
+                         "cargoLockSha256":  "ec9015575a33925d15033a5fff763b660427ad6ef52e762b2ff65d4dded1e2aa",
+                         "abiVersion":  1,
+                         "bridgeVersion":  "0.1.0",
+                         "dogwoodRevision":  "929f49e7305534ac61ef06cf8e47269c596dc851",
+                         "dogwoodVersion":  "1.1.2",
+                         "cedarVersion":  "4.11.0",
+                         "rustVersion":  "1.99.1",
+                         "target":  "wasm32-unknown-emscripten",
+                         "dogwoodFeatures":  [
+
+                                             ],
+                         "cedarFeatures":  [
+                                               "datetime",
+                                               "decimal",
+                                               "ipaddr"
+                                           ]
+                     },
+    "provenance":  {
+                       "builtAtUtc":  "2026-12-01T09:04:01.4181691Z",
+                       "dotnetSdk":  "10.0.401",
+                       "cedarsharp":  {
+                                          "sourceRepo":  "https://github.com/jenolaszlo-sketch/cedar-sharp.git",
+                                          "sourceCommit":  "a25181d17603381e42adde60613f7a49d5309a2b",
+                                          "cratePath":  "native",
+                                          "rustToolchain":  "1.94.0",
+                                          "rustcVersion":  "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+                                          "cargoLockSha256":  "38f989f82af269e77ff41d80aa22560661070a7b0372dc73c8e27f2e3b71f962",
+                                          "buildCommand":  "cargo +1.94.0 build --release --target wasm32-unknown-emscripten --locked",
+                                          "patch":  "crate-type = [\"staticlib\"] (applied to the copied manifest only)",
+                                          "staticlib":  "artifacts/native/libcedarsharp_native.a",
+                                          "staticlibSha256":  "fa4b698440b38808961f1486d3062f77d496965f5d3c388e4f86c57458410e29",
+                                          "staticlibBytes":  14364498
+                                      },
+                       "dogwoodsharp":  {
+                                            "sourceRepo":  "https://github.com/jenolaszlo-sketch/dogwood-sharp.git",
+                                            "sourceCommit":  "298dfd56da8f88405b16ecb67a68d021d0dce610",
+                                            "cratePath":  "native/dogwoodsharp-bridge",
+                                            "rustToolchain":  "1.99.1",
+                                            "rustcVersion":  "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+                                            "cargoLockSha256":  "ec9015575a33925d15033a5fff763b660427ad6ef52e762b2ff65d4dded1e2aa",
+                                            "buildCommand":  "cargo +1.99.1 build --release --target wasm32-unknown-emscripten --locked",
+                                            "patch":  "crate-type = [\"staticlib\"] (applied to the copied manifest only)",
+                                            "staticlib":  "artifacts/native/libdogwoodsharp_bridge.a",
+                                            "staticlibSha256":  "d62f466d7f8451fe8ff260daf0a3c874eef5b14673082dc3814ee78616a0fe2d",
+                                            "staticlibBytes":  67276170
+                                        }
+                   }
+}

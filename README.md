@@ -141,25 +141,39 @@ $env:PLAYWRIGHT_CORE_PATH = "$PWD/artifacts/pw/node_modules/playwright-core"
 # Optional: $env:CHROME_PATH = "C:/path/to/chrome.exe"
 ```
 
-The smoke suite captures page errors/failed requests, WASM encoding and transfer metrics, exercises both engines, the guard and the comparison page, and writes screenshots. It runs **14 checks** per browser. Local first-load Chromium measurement on the verified build: **21,397,202 raw WASM bytes / 3,838,288 Brotli bytes**, about **5.44 MB total first-load transfer**. Full-integrity mode transfers about **9.28 MB** because it fetches the WASM again for hashing. GitHub Pages' actual encoding and transfer size are measured separately after deployment and are not assumed to match the local server.
+The smoke suite captures page errors/failed requests, WASM encoding and transfer metrics, exercises both engines, the guard and the comparison page, and writes screenshots. It runs **14 checks** per browser. Local first-load Chromium measurement on the verified build: **21,397,202 raw WASM bytes / 3,838,288 Brotli bytes**, about **5.44 MB total first-load transfer**.
 
-## GitHub Pages deployment (prepared, not activated)
+GitHub Pages serves the WASM with **gzip**, not the Brotli sibling: the live
+`dotnet.native` asset is **21,398,415 raw / 6,186,727 gzip bytes**, and the measured
+first-load transfer is **8,114,630 bytes (~7.74 MiB)** in Chromium and Firefox. This
+is the hosted number; it is not inferred from the local Brotli server. See
+`DEPLOY01-REPORT.md` for the hosted run and measurements.
 
-`.github/workflows/playground.yml` is **manual-dispatch only**. It builds both pinned native/WASM inputs, runs native and Chromium/Firefox tests, publishes the static app, and deploys with the standard Pages actions on hosted runners. It has not been pushed or activated by this commission.
+## GitHub Pages deployment
 
-To activate later, the owner must:
+The public site is live at <https://jenolaszlo-sketch.github.io/policy-playground/>.
+`.github/workflows/playground.yml` runs on pushes to `main` and on manual dispatch. It:
 
-1. Create/push the public `jenolaszlo-sketch/policy-playground` repository.
-2. In repository settings, select **GitHub Actions** as the Pages source.
-3. Run **PolicySharp Playground** manually from the Actions tab.
+1. checks out the pinned submodules;
+2. installs the .NET `wasm-tools` workload and the two pinned Rust toolchains;
+3. builds both WASM staticlibs with `--locked`;
+4. prepares the private Emscripten/Binaryen compatibility tools and publishes the app;
+5. writes `.nojekyll`, `404.html`, and the integrity/provenance manifest;
+6. runs the Chromium smoke suite against the exact artifact that will be deployed;
+7. uploads the Pages artifact and deploys it with `actions/deploy-pages`.
 
-No remote repository creation, NuGet publication, or deployment activation is part of the local implementation. The relative base, import map, `.nojekyll`, `404.html`, and `.br` siblings are included for project-site hosting.
+No secrets, backend, paid hosting, or external runtime service is involved. Pages is configured with **GitHub Actions** as its source. The relative base, import map, `.nojekyll`, `404.html`, and precompressed `.br`/`.gz` siblings are included for project-site hosting.
+
+Deep links such as `/policy-playground/cedar` are served through `404.html` with HTTP 404 before Blazor routes them; the hosted smoke check treats that expected fallback separately from a missing asset.
+
+![Compare page: adapter and direct lowered Cedar agree](docs/screenshots/compare-agree.png)
 
 ## More documentation
 
 - `ARCHITECTURE.md` — execution model, integrity, guard/trap behavior, worker investigation, and recommendations for eventual reusable browser-WASM package support.
 - `KNOWN-LIMITATIONS.md` — security/performance/platform qualifications.
 - `IMPL01-REPORT.md` — executed evidence, measurements, canonical-repository confirmation, and terminal disposition.
-- `docs/evidence/` — committed native/browser result snapshots.
+- `DEPLOY01-REPORT.md` — live URL, workflow run, deployed commit, hosted transfer measurements, and deployment disposition.
+- `docs/evidence/` — committed native/browser result snapshots, including hosted runs.
 - `LICENSE` (Apache-2.0) and `THIRD-PARTY-NOTICES.md` — project and dependency attribution.
 - Upstream libraries: [CedarSharp](https://github.com/jenolaszlo-sketch/cedar-sharp), [DogwoodSharp](https://github.com/jenolaszlo-sketch/dogwood-sharp), [Cedar](https://github.com/cedar-policy/cedar), [Dogwood](https://github.com/cedar-policy/dogwood).

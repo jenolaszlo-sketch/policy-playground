@@ -7,7 +7,7 @@ Commission: `POLICY-PLAYGROUND-STABILIZATION-01`
 
 | Identity | Value |
 |---|---|
-| Deployed commit | `47661bf` (deployment run `46872850801`; the app content is identical to `d827e48`, deployment run `46870037759`, build job 143421478014 11m9s + deploy job 143427929801 8s) |
+| Deployed commit | `95b14e6` (deployment run `46878352156`, success). App content deployed by `d827e48` (run `46870037759`: build job 143421478014 11m9s + deploy job 143427929801 8s) and `47661bf` (run `46872850801`); the later runs are identical app bytes. |
 | Public URL | <https://jenolaszlo-sketch.github.io/policy-playground/> |
 | Deployed runtime module | `_framework/dotnet.native.<hash>.wasm`, 21 397 202 B raw, SHA-256 recorded in the shipped `playground-integrity.json` |
 | Staticlib provenance | cedar `fa4b6984…` (Rust 1.94.0), dogwood `d62f466d…` (Rust 1.99.1), as recorded in `docs/evidence/deploy-01-archived-repo/README.md` |

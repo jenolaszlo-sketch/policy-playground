@@ -2,16 +2,25 @@
 
 A browser-only, interactive playground for the **CedarSharp** and **DogwoodSharp** .NET libraries. It uses the actual upstream Cedar and Dogwood Rust engines, compiled to WebAssembly and statically linked into a standalone .NET 10 Blazor WebAssembly app. There is no backend, database, authentication, analytics, telemetry, or server-side policy evaluation.
 
-**Intended project URL (not activated by this commission):** <https://jenolaszlo-sketch.github.io/policy-playground/>
+**Live playground:** <https://jenolaszlo-sketch.github.io/policy-playground/>
 
 > Browser authorization is a demonstration/local evaluation aid, **not a trusted enforcement boundary** for protected server resources. The DogwoodSharp.CedarSharp adapter is experimental and fail-closed.
+
+This is the canonical implementation. The earlier `jenolaszlo-sketch/cedar-dogwood-wasm-playground` repository is preserved as a historical implementation; its direct Cedar-vs-adapter comparison mode was reconciled into this app rather than maintained as a second playground.
 
 ## What you can do
 
 - **Cedar:** edit policies, schema, entities, principal, action, resource, and context; parse policies/schema, validate, and authorize. Results include Allow/Deny, a visibly distinct **Allow with policy errors**, determining policy IDs, structured diagnostics, elapsed time, and expandable raw JSON.
 - **Dogwood:** edit policies, action schema, optional macro library/distincter, entities, and request; parse, validate/lower, inspect macro-expanded rules, lowered Cedar policies and augmented schema, and evaluate through the clearly labeled experimental adapter. The temporal example uses only the explicit trusted-runtime snapshot.
+- **Compare:** lower a self-contained Dogwood policy set once, evaluate the same request through the experimental `DogwoodSharp.CedarSharp` adapter and directly against the lowered Cedar policy set with CedarSharp, and see whether the two decisions agree. Agreement is demonstrated per example, not as general language equivalence; temporal/provider rules require a trusted runtime and are evaluated on the Dogwood page.
 - Load, edit, and reset **11 verified examples**: basic authorization, default Deny, RBAC, ownership, ABAC, forbid precedence, Allow-with-errors, Dogwood macros, lowering/evaluation, temporal authorization, and AI-agent tool authorization.
 - Open **About & integrity** to inspect runtime identities and the shipped build/provenance manifest.
+
+## Live deployment
+
+<https://jenolaszlo-sketch.github.io/policy-playground/>
+
+The site is deployed from `main` by `.github/workflows/playground.yml`: the workflow checks out the pinned submodules, builds both Rust staticlibs with their pinned toolchains and `--locked`, publishes the Blazor WASM app, runs a Chromium smoke test against the exact Pages artifact, and deploys with the standard GitHub Pages actions. The workflow run, deployed commit, and hosted transfer measurements are recorded in `DEPLOY01-REPORT.md`.
 
 ![PolicySharp Playground Cedar example](docs/screenshots/cedar-basic-allow.png)
 
@@ -92,7 +101,7 @@ To verify the served WASM hash in the browser, open `?integrity=full` (for examp
 
 ### Native tests
 
-The native runner uses the **same** `PolicySharp.Playground.Core` scenario and examples as the browser. It checks the preserved FEAS-02 77-key baseline, combined execution, all 11 examples, structured errors, guard/stack-exhaustion regressions, the experimental adapter/trusted runtime, 400 repeated evaluations, and static publish layout.
+The native runner uses the **same** `PolicySharp.Playground.Core` scenario, examples, and comparison implementation as the browser. It runs **64 checks**: the preserved FEAS-02 77-key baseline, combined execution, all 11 examples, direct Cedar-vs-adapter comparison, structured errors, guard/stack-exhaustion regressions, the experimental adapter/trusted runtime, 400 repeated evaluations, and static publish layout.
 
 Build the pinned native comparison assets (or point the properties at existing verified assets):
 
@@ -132,7 +141,7 @@ $env:PLAYWRIGHT_CORE_PATH = "$PWD/artifacts/pw/node_modules/playwright-core"
 # Optional: $env:CHROME_PATH = "C:/path/to/chrome.exe"
 ```
 
-The smoke suite captures page errors/failed requests, Brotli negotiation and transfer metrics, exercises both engines and the guard, and writes screenshots. First-load Chromium measurement on the verified build: **21,397,202 raw WASM bytes / 3,838,288 Brotli bytes**, about **5.44 MB total first-load transfer**. Full-integrity mode transfers about **9.28 MB** because it fetches the WASM again for hashing.
+The smoke suite captures page errors/failed requests, WASM encoding and transfer metrics, exercises both engines, the guard and the comparison page, and writes screenshots. It runs **14 checks** per browser. Local first-load Chromium measurement on the verified build: **21,397,202 raw WASM bytes / 3,838,288 Brotli bytes**, about **5.44 MB total first-load transfer**. Full-integrity mode transfers about **9.28 MB** because it fetches the WASM again for hashing. GitHub Pages' actual encoding and transfer size are measured separately after deployment and are not assumed to match the local server.
 
 ## GitHub Pages deployment (prepared, not activated)
 
@@ -152,4 +161,5 @@ No remote repository creation, NuGet publication, or deployment activation is pa
 - `KNOWN-LIMITATIONS.md` — security/performance/platform qualifications.
 - `IMPL01-REPORT.md` — executed evidence, measurements, canonical-repository confirmation, and terminal disposition.
 - `docs/evidence/` — committed native/browser result snapshots.
+- `LICENSE` (Apache-2.0) and `THIRD-PARTY-NOTICES.md` — project and dependency attribution.
 - Upstream libraries: [CedarSharp](https://github.com/jenolaszlo-sketch/cedar-sharp), [DogwoodSharp](https://github.com/jenolaszlo-sketch/dogwood-sharp), [Cedar](https://github.com/cedar-policy/cedar), [Dogwood](https://github.com/cedar-policy/dogwood).

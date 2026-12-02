@@ -33,6 +33,12 @@ jobs:
         with:
           dotnet-version: 10.0.401
 
+      # The Blazor WebAssembly SDK needs the wasm-tools workload (which supplies the
+      # Emscripten 3.1.56 pack); hosted runners do not preinstall it.
+      - name: Install the .NET wasm-tools workload
+        shell: pwsh
+        run: dotnet workload restore src/PolicySharp.Playground/PolicySharp.Playground.csproj
+
       - name: Install the two pinned Rust toolchains
         shell: pwsh
         run: |

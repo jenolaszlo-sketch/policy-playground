@@ -17,6 +17,7 @@ if (!baseUrl || !outDir) {
 }
 fs.mkdirSync(outDir, { recursive: true });
 const base = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
+const isLocal = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(base);
 
 (async () => {
   const launchOptions = { headless: true };
@@ -37,6 +38,7 @@ const base = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
   const logs = [];
   const requests = [];
   const badResponses = [];
+  const expectedSpaFallbacks = [];
   const encoding = {};
   let metrics = {};
   const started = Date.now();
@@ -49,7 +51,14 @@ const base = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
   page.on('request', r => requests.push(`${r.method()} ${r.url()}`));
   page.on('requestfailed', r => logs.push(`[requestfailed] ${r.url()} ${r.failure()?.errorText}`));
   page.on('response', r => {
-    if (r.status() >= 400) badResponses.push(`${r.status()} ${r.url()}`);
+    if (r.status() >= 400) {
+      // GitHub Pages serves 404.html for SPA deep links (the app still boots and routes).
+      // Accept only that expected fallback; missing assets/other HTTP errors still fail.
+      const pathname = new URL(r.url()).pathname.replace(/\/+$/, '');
+      const spaRoute = /\/(cedar|dogwood|compare|about)$/.test(pathname);
+      if (r.status() === 404 && spaRoute) expectedSpaFallbacks.push(`${r.status()} ${r.url()}`);
+      else badResponses.push(`${r.status()} ${r.url()}`);
+    }
     if (r.url().includes('dotnet.native.') && r.url().endsWith('.wasm'))
       encoding.wasm = r.headers()['content-encoding'] || '<identity>';
   });
@@ -98,7 +107,7 @@ const base = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
     return `${bytes} image bytes; ${title}`;
   });
 
-  await check('first-load resource metrics captured (Brotli negotiated for wasm)', async () => {
+  await check('first-load resource metrics captured', async () => {
     metrics = await page.evaluate(() => {
       const resources = performance.getEntriesByType('resource').map(e => ({
         name: e.name, transferSize: e.transferSize, encodedBodySize: e.encodedBodySize,
@@ -114,9 +123,10 @@ const base = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
         }))
       };
     });
-    if (encoding.wasm !== 'br') throw new Error(`wasm Content-Encoding=${encoding.wasm}`);
+    const wasmEncoding = encoding.wasm || '<identity>';
+    if (isLocal && wasmEncoding !== 'br') throw new Error(`local wasm Content-Encoding=${wasmEncoding}, expected br`);
     const wasm = metrics.resources.find(e => e.name.includes('dotnet.native.') && e.name.endsWith('.wasm'));
-    return `wasm ${wasm?.encodedBodySize} encoded / ${wasm?.decodedBodySize} decoded bytes; all resources ${metrics.totalTransferSize} transfer bytes`;
+    return `wasm encoding=${wasmEncoding}; wasm ${wasm?.encodedBodySize} encoded / ${wasm?.decodedBodySize} decoded bytes; all resources ${metrics.totalTransferSize} transfer bytes`;
   });
   await screenshot(browserName === 'chromium' ? 'home' : `${browserName}-home`);
 
@@ -241,14 +251,14 @@ const base = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
       const foreign = requests.filter(r => !r.startsWith(`GET ${base}`) && !r.startsWith(`GET ${origin}/`));
       if (foreign.length) throw new Error(`unexpected requests: ${foreign.join('\n')}`);
     }
-    return `${requests.length} requests`;
+    return `${requests.length} requests; ${expectedSpaFallbacks.length} expected SPA-fallback 404(s)`;
   });
 
   const report = {
     suite: 'policy-playground-browser-smoke', browser: browserName,
     browserVersion: browser.version(), baseUrl: base, fullIntegrity,
-    elapsedMs: Date.now() - started, checks, metrics, wasmContentEncoding: encoding.wasm,
-    requests, badResponses, logs,
+    elapsedMs: Date.now() - started, checks, metrics, wasmContentEncoding: encoding.wasm || '<identity>',
+    requests, badResponses, expectedSpaFallbacks, logs,
     summary: { passed: checks.filter(c => c.pass).length, failed: checks.filter(c => !c.pass).length }
   };
   fs.writeFileSync(path.join(outDir, `${browserName}${fullIntegrity ? '-full' : ''}-smoke.json`), JSON.stringify(report, null, 2));

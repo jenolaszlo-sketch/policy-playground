@@ -5,7 +5,7 @@
 `PolicySharp.Playground` is a standalone .NET 10 Blazor WebAssembly static application. It has no server project and makes no evaluation requests to a backend.
 
 ```text
-Browser UI (Cedar / Dogwood pages)
+Browser UI (Cedar / Dogwood / Compare pages)
         |
         v
 EngineServices                         src/PolicySharp.Playground/Services
@@ -13,6 +13,7 @@ EngineServices                         src/PolicySharp.Playground/Services
         | mandatory PlaygroundInputGuard on every user-controlled input
         v
 PolicySharp.Playground.Core            examples + FEAS-02 parity scenario + guard
+        |                               + direct-vs-adapter comparison
         |
         v
 Experimental managed library copies     lib/CedarSharp, lib/DogwoodSharp,
@@ -89,11 +90,13 @@ Dogwood parse/validate/lower are direct DogwoodSharp operations. Evaluation is e
 
 The adapter fails closed on malformed requests, validation failures, native failures, unknown policy identities, or missing trusted bindings. Only an error-free Allow sets `Authorized`. Temporal and provider values come only from `DogwoodTrustedRuntime`; the playground does not infer them from request context or claim support for arbitrary temporal semantics. Example 10 mirrors the pinned trusted-runtime fixture and its `r2t` distincter.
 
+The Compare page uses the same Core operation as the native test runner. It lowers a self-contained Dogwood bundle once, evaluates the identical request through `DogwoodCedarAuthorizer` and directly through CedarSharp against the lowered `CedarPolicyText`, and reports decision agreement plus both diagnostic sets. It deliberately rejects non-self-contained (temporal/provider) lowerings: those require a trusted runtime and are evaluated on the Dogwood page. Agreement is per request, not a language-equivalence proof.
+
 ## 7. Static deployment
 
 The publish uses `<base href="./"/>`, the .NET fingerprint placeholder, and an import map. `.nojekyll` prevents Jekyll from excluding `_framework`; `404.html` provides one-level SPA-route fallback; the Python test server reproduces Pages' precompressed `.br`/`.gz` negotiation and refuses to mask root-absolute asset requests during subpath tests.
 
-The intended project base is `/policy-playground/`. OG metadata deliberately uses the final absolute project URL so LinkedIn can resolve `og:image` after the owner deploys.
+The project base is `/policy-playground/`. OG metadata deliberately uses the final absolute project URL so LinkedIn can resolve `og:image`. The GitHub Actions workflow builds both staticlibs from the pinned submodules, publishes, runs the Chromium smoke suite against the exact Pages artifact, and deploys it with `actions/deploy-pages`. GitHub Pages serves deep links such as `/policy-playground/cedar` through `404.html` with HTTP 404 while the Blazor app boots and routes; the hosted smoke run distinguishes that expected fallback from a missing asset. Hosted WASM encoding and transfer size are measured from the real URL, not inferred from the local Brotli server.
 
 ## 8. Recommendations for reusable browser-WASM package support
 

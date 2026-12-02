@@ -227,7 +227,8 @@ public sealed class EngineServices
             ?? (string.IsNullOrWhiteSpace(distincter) ? null : GuardText(distincter, "distincter"))
             ?? GuardJson(entities, "entities") ?? GuardJson(context, "context")
             ?? GuardText(principal, "principal") ?? GuardText(action, "action") ?? GuardText(resource, "resource");
-        return Run("Compare (adapter vs direct Cedar)", GuardOrNull(g), () =>
+        if (g is not null) return OpView.Rejected("Compare", g);
+        return Run("Compare (adapter vs direct Cedar)", null, () =>
         {
             var outcome = Comparison.Compare(source, schemaText, macros, distincter, context, entities,
                 principal, action, resource);

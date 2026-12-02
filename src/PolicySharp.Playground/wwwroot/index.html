@@ -3,7 +3,10 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <base href="./" />
+    <!-- Absolute base href: the deployment target is the GitHub Pages project site
+         (/policy-playground/). Deep links are carried in the URL fragment (#/cedar) because
+         a static host cannot rewrite paths; see Services/HashRouting.cs. -->
+    <base href="/policy-playground/" />
     <title>PolicySharp Playground — Cedar &amp; Dogwood in your browser</title>
     <meta name="description" content="Browser-only interactive playground for the CedarSharp and DogwoodSharp .NET libraries: edit Cedar/Dogwood policies, schemas, entities and requests, and evaluate them locally with the real upstream Rust engines compiled to WebAssembly. No server, no uploads, no telemetry." />
     <meta name="theme-color" content="#1b2a4a" />

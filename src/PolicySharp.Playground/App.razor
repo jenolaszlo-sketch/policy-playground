@@ -1,3 +1,5 @@
+@inject HashRouting Routing
+
 <Router AppAssembly="@typeof(App).Assembly">
     <Found Context="routeData">
         <RouteView RouteData="@routeData" DefaultLayout="@typeof(Layout.MainLayout)" />
@@ -10,3 +12,12 @@
         </LayoutView>
     </NotFound>
 </Router>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        // Apply any fragment route (#/cedar?example=...) on entry. Runs inside the component
+        // lifecycle so the router re-renders for the target route.
+        await Routing.InitializeAsync();
+    }
+}

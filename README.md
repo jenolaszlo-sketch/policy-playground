@@ -162,9 +162,13 @@ The public site is live at <https://jenolaszlo-sketch.github.io/policy-playgroun
 6. runs the Chromium smoke suite against the exact artifact that will be deployed;
 7. uploads the Pages artifact and deploys it with `actions/deploy-pages`.
 
-No secrets, backend, paid hosting, or external runtime service is involved. Pages is configured with **GitHub Actions** as its source. The relative base, import map, `.nojekyll`, `404.html`, and precompressed `.br`/`.gz` siblings are included for project-site hosting.
+No secrets, backend, paid hosting, or external runtime service is involved. Pages is configured with **GitHub Actions** as its source. The absolute base href, import map, `.nojekyll`, and precompressed `.br`/`.gz` siblings are included for project-site hosting.
 
-Deep links such as `/policy-playground/cedar` are served through `404.html` with HTTP 404 before Blazor routes them; the hosted smoke check treats that expected fallback separately from a missing asset.
+**Deep links use the URL fragment.** GitHub Pages serves the site root only and returns a bare HTTP 404 for every other unmatched path (a shipped `404.html` is *not* used as a fallback — verified against the live site). Routes are therefore carried in the fragment: `<https://jenolaszlo-sketch.github.io/policy-playground/#/cedar?example=cedar-ownership>`. Direct entry, refresh, browser back/forward and in-app navigation all work; `Services/HashRouting.cs` reconciles the fragment with the Blazor router and keeps the address bar on the static-host-servable root path. Fragment links are never sent to the server, so no server-side rewrite is required.
+
+## Maintenance mode
+
+This repository is in **maintenance mode**: the playground is published and verified, and further changes require explicit owner reactivation. Only separately authorized defect correction, security remediation and compatibility maintenance are in scope; feature expansion, dependency upgrades and new versions are not. The future `CEDAR-DOGWOOD-WASM-PLAYGROUND-01` follow-on work remains a separate commission.
 
 ![Compare page: adapter and direct lowered Cedar agree](docs/screenshots/compare-agree.png)
 

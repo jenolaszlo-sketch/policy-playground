@@ -1,0 +1,57 @@
+@inject NavigationManager Nav
+
+@* NavLink replacement for fragment routing: Blazor's NavLink matches on the URL path, which
+   fragment-only hrefs do not have, so active state is computed from the current route. *@
+<a href="@Href" class="@CssClass" @onclick="Navigate" @onclick:preventDefault @attributes="AdditionalAttributes">@ChildContent</a>
+
+@code {
+    [Parameter, EditorRequired] public string Route { get; set; } = string.Empty;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public bool MatchAll { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string Href => string.IsNullOrEmpty(Route) ? "#/" : "#/" + Route;
+
+    private string CssClass
+    {
+        get
+        {
+            var classes = new List<string>();
+            if (IsActive()) { classes.Add("active"); }
+            if (!string.IsNullOrEmpty(Class)) { classes.Add(Class); }
+            return string.Join(' ', classes);
+        }
+    }
+
+    private Task Navigate()
+    {
+        Nav.NavigateTo(Route);
+        return Task.CompletedTask;
+    }
+
+    private bool IsActive()
+    {
+        var current = CurrentRoute();
+        if (MatchAll || string.IsNullOrEmpty(current))
+        {
+            return string.Equals(current, Route, StringComparison.OrdinalIgnoreCase);
+        }
+
+        var head = current.Split('?', 2)[0].Trim('/');
+        var target = Route.Split('?', 2)[0].Trim('/');
+        return string.Equals(head, target, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private string CurrentRoute()
+    {
+        var uri = Nav.Uri;
+        var fragmentIndex = uri.IndexOf("#/", StringComparison.Ordinal);
+        if (fragmentIndex >= 0)
+        {
+            return Uri.UnescapeDataString(uri.Substring(fragmentIndex + 2));
+        }
+
+        return Uri.UnescapeDataString(uri.Substring(Nav.BaseUri.Length));
+    }
+}

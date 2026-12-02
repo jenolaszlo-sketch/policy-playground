@@ -131,7 +131,7 @@ const isLocal = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(base);
   await screenshot(browserName === 'chromium' ? 'home' : `${browserName}-home`);
 
   await check('Cedar basic example evaluates to clean Allow with raw JSON', async () => {
-    await page.goto(base + 'cedar?example=cedar-basic-allow', { waitUntil: 'load' });
+    await page.goto(base + '#/cedar?example=cedar-basic-allow', { waitUntil: 'load' });
     await page.getByRole('button', { name: /Authorize/ }).waitFor({ timeout: 300000 });
     await page.getByRole('button', { name: /Authorize/ }).click();
     await page.locator('.badge.allow.clean').waitFor();
@@ -187,7 +187,7 @@ const isLocal = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(base);
   });
 
   await check('Dogwood parse, macro expansion, lowering and adapter evaluation work', async () => {
-    await page.goto(base + 'dogwood?example=dogwood-macros', { waitUntil: 'load' });
+    await page.goto(base + '#/dogwood?example=dogwood-macros', { waitUntil: 'load' });
     await page.getByRole('button', { name: 'Parse', exact: true }).waitFor({ timeout: 300000 });
     await page.getByRole('button', { name: 'Parse', exact: true }).click();
     const parse = page.locator('.result').filter({ hasText: 'Parse (Dogwood)' });
@@ -216,7 +216,7 @@ const isLocal = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(base);
   await screenshot(browserName === 'chromium' ? 'dogwood-temporal-allow' : `${browserName}-temporal`);
 
   await check('Compare page shows adapter and direct lowered Cedar agree', async () => {
-    await page.goto(base + 'compare?example=dogwood-lower-evaluate', { waitUntil: 'load' });
+    await page.goto(base + '#/compare?example=dogwood-lower-evaluate', { waitUntil: 'load' });
     const evaluate = page.getByRole('button', { name: /Evaluate both/ });
     await evaluate.waitFor({ timeout: 300000 });
     await evaluate.click();
@@ -231,7 +231,7 @@ const isLocal = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(base);
   await screenshot(browserName === 'chromium' ? 'compare-agree' : `${browserName}-compare`);
 
   await check('About page discloses integrity mode and demo-only enforcement boundary', async () => {
-    await page.goto(base + 'about' + (fullIntegrity ? '?integrity=full' : ''), { waitUntil: 'load' });
+    await page.goto(base + '#/about' + (fullIntegrity ? '?integrity=full' : ''), { waitUntil: 'load' });
     await page.getByRole('heading', { name: 'About, build identity & integrity' }).waitFor({ timeout: 300000 });
     const text = await page.locator('body').innerText();
     if (!text.includes('not a trusted enforcement boundary')) throw new Error('enforcement disclosure missing');

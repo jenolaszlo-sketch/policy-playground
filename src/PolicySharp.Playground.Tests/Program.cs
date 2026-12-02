@@ -436,9 +436,11 @@ internal static class Program
         Check(File.Exists(indexPath), "published index.html exists");
         if (!File.Exists(indexPath)) return;
         var index = File.ReadAllText(indexPath);
-        Check(index.Contains("<base href=\"./\" />", StringComparison.Ordinal),
-            "repo-relative <base href=\"./\"/> supports /policy-playground/ subpath");
-        Check(!index.Contains("src=\"/_framework/", StringComparison.Ordinal) &&
+           // Fragment routing (Services/HashRouting.cs) requires an absolute base href so the address bar
+           // normalizes to the static-host-servable site root; deep links live in the URL fragment.
+            Check(index.Contains("<base href=\"/policy-playground/\" />", StringComparison.Ordinal),
+                "absolute <base href=\"/policy-playground/\"/> resolves assets under the project subpath");
+            Check(!index.Contains("src=\"/_framework/", StringComparison.Ordinal) &&
               !index.Contains("href=\"/_framework/", StringComparison.Ordinal),
             "published HTML has no root-absolute framework asset URLs");
         Check(index.Contains("<script type=\"importmap\">", StringComparison.Ordinal),

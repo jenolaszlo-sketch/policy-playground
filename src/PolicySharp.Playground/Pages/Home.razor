@@ -17,9 +17,9 @@
         validated and evaluated <strong>locally in this tab</strong> — nothing is uploaded anywhere.
     </p>
     <div class="hero-actions">
-        <a class="btn primary" href="cedar">Open the Cedar playground →</a>
-        <a class="btn" href="dogwood">Open the Dogwood playground →</a>
-        <a class="btn" href="compare">Compare Dogwood vs Cedar →</a>
+        <a class="btn primary" href="#/cedar">Open the Cedar playground →</a>
+        <a class="btn" href="#/dogwood">Open the Dogwood playground →</a>
+        <a class="btn" href="#/compare">Compare Dogwood vs Cedar →</a>
     </div>
 </div>
 
@@ -28,11 +28,11 @@
         <h2>🛡️ Cedar playground</h2>
         <p>Edit Cedar policies, schema, entities and the request (principal / action / resource / context).
            Parse, validate and authorize with the official engine. Allow-with-policy-errors is shown distinctly from a clean Allow.</p>
-        <a class="btn" href="cedar">Cedar →</a>
+        <a class="btn" href="#/cedar">Cedar →</a>
         <ul class="examples">
             @foreach (var e in Examples.All.Where(e => e.Engine == "cedar"))
             {
-                <li><a href="@($"cedar?example={e.Id}")">@e.Title</a></li>
+                <li><a href="@($"#/cedar?example={e.Id}")">@e.Title</a></li>
             }
         </ul>
     </section>
@@ -41,11 +41,11 @@
         <p>Edit Dogwood policies and the action schema. Parse, expand macros, validate, lower to Cedar
            (lowered policies + augmented schema shown), and evaluate through the
            <strong>experimental</strong> <code>DogwoodSharp.CedarSharp</code> adapter — including the trusted-runtime temporal path.</p>
-        <a class="btn" href="dogwood">Dogwood →</a>
+        <a class="btn" href="#/dogwood">Dogwood →</a>
         <ul class="examples">
             @foreach (var e in Examples.All.Where(e => e.Engine == "dogwood"))
             {
-                <li><a href="@($"dogwood?example={e.Id}")">@e.Title</a></li>
+                <li><a href="@($"#/dogwood?example={e.Id}")">@e.Title</a></li>
             }
         </ul>
     </section>
@@ -70,7 +70,7 @@
                 <dt>DogwoodSharp bridge</dt>
                 <dd>abi=@_dogwood?.AbiVersion bridge=@_dogwood?.BridgeVersion dogwood=@_dogwood?.DogwoodVersion@@@_dogwood?.DogwoodRevision.Substring(0, 8) cedar=@_dogwood?.CedarVersion rust=@_dogwood?.RustVersion target=@_dogwood?.Target</dd>
             </dl>
-            <p class="muted">Source/build identity: see <a href="about">About &amp; integrity</a>.</p>
+            <p class="muted">Source/build identity: see <a href="#/about">About &amp; integrity</a>.</p>
         }
     </section>
     <section class="card">

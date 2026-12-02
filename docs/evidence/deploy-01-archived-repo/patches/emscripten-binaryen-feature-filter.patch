@@ -1,0 +1,108 @@
+﻿commit 5483319e67feda4382a6c1da992998787ca3b52c
+Author: jenol <jenolaszlo-sketch@users.noreply.github.com>
+Date:   Wed Dec 2 07:01:07 2026 +0100
+
+    CEDAR-DOGWOOD-WASM-DEPLOY-01: apply the emscripten feature-flag workaround in CI
+    
+    The bundled Emscripten 3.1.56 passes two binaryen feature flags its wasm-opt rejects. Filter them in the packed emscripten.py (the same one-line, behaviour-preserving change the accepted feasibility build used) and correct the documented build recipe.
+
+diff --git a/.github/workflows/deploy-pages.yml b/.github/workflows/deploy-pages.yml
+index ba383f6..6482fa8 100644
+--- a/.github/workflows/deploy-pages.yml
++++ b/.github/workflows/deploy-pages.yml
+@@ -60,16 +60,43 @@ jobs:
+           cargo +1.99.1 build --release --target wasm32-unknown-emscripten --locked
+         working-directory: research-baseline/native/dogwood-native
+ 
+-      # WasmRunWasmOpt=false skips the post-link wasm-opt pass whose bundled
+-      # binaryen rejects a flag its own emscripten passes (--enable-bulk-memory-opt).
+-      # Verified locally: the resulting runtime module is byte-identical to the
+-      # optimized output and the accepted 77-key browser/native comparison still
+-      # passes. See docs/build.md.
++      # The .NET 10 wasm SDK ships Emscripten 3.1.56 whose post-link wasm-opt rejects two
++      # of the feature flags emscripten itself passes (--enable-bulk-memory-opt and
++      # --enable-call-indirect-overlong). Filter those two flags in emscripten.py. This is
++      # the same one-line, behaviour-preserving workaround used by the accepted feasibility
++      # build (see docs/build.md); it only removes flags the bundled binaryen cannot accept.
++      - name: Apply the emscripten feature-flag workaround
++        shell: pwsh
++        run: |
++          # The .NET 10 wasm SDK ships Emscripten 3.1.56 whose post-link wasm-opt rejects two
++          # of the feature flags emscripten itself passes (--enable-bulk-memory-opt and
++          # --enable-call-indirect-overlong). Filter those two flags in emscripten.py. This is
++          # the same one-line, behaviour-preserving workaround used by the accepted feasibility
++          # build (see docs/build.md); it only removes flags the bundled binaryen cannot accept.
++          # Hosted runners execute as an administrator, so the pack file can be patched in
++          # place; the runner is ephemeral and nothing outside it is affected.
++          $emcc = Get-ChildItem -Path 'C:\Program Files\dotnet\packs' -Recurse -Filter 'emscripten.py' -ErrorAction SilentlyContinue |
++            Where-Object { $_.FullName -match 'Microsoft\.NET\.Runtime\.Emscripten\.\d+\.\d+\.\d+\.Sdk\..*\\tools\\emscripten\\tools\\emscripten\.py$' } |
++            Select-Object -First 1
++          if (-not $emcc) { throw 'emscripten.py not found under the dotnet packs' }
++          $text = [System.IO.File]::ReadAllText($emcc.FullName)
++          $needle = "settings.BINARYEN_FEATURES = ['--mvp-features'] + metadata.features"
++          $fixed = "settings.BINARYEN_FEATURES = ['--mvp-features'] + [f for f in metadata.features if f not in ('--enable-bulk-memory-opt', '--enable-call-indirect-overlong')]"
++          if ($text.Contains($fixed)) {
++            Write-Host "emscripten.py already patched: $($emcc.FullName)"
++          } elseif ($text.Contains($needle)) {
++            [System.IO.File]::WriteAllText($emcc.FullName, $text.Replace($needle, $fixed))
++            Write-Host "patched: $($emcc.FullName)"
++          } else {
++            throw "unexpected emscripten.py content in $($emcc.FullName)"
++          }
++          $verify = [System.IO.File]::ReadAllText($emcc.FullName)
++          if (-not $verify.Contains($fixed)) { throw 'patch verification failed' }
++
+       - name: Publish the playground
+         shell: pwsh
+         run: |
+           dotnet publish playground\CedarDogwoodPlayground.csproj -c Release `
+-            -p:WasmRunWasmOpt=false `
+             -p:CedarNativeStaticLib="${{ github.workspace }}\rust-target\wasm32-unknown-emscripten\release\libcedarsharp_native.a" `
+             -p:DogwoodNativeStaticLib="${{ github.workspace }}\rust-target\wasm32-unknown-emscripten\release\libdogwoodsharp_bridge.a" `
+             -o "${{ github.workspace }}\publish"
+diff --git a/docs/build.md b/docs/build.md
+index 0f3446f..fc9ecda 100644
+--- a/docs/build.md
++++ b/docs/build.md
+@@ -39,21 +39,32 @@ $env:NUGET_PACKAGES = "<your NuGet package cache>"
+ dotnet publish playground\CedarDogwoodPlayground.csproj -c Release `
+   -p:CedarNativeStaticLib=<cedar staticlib path> `
+   -p:DogwoodNativeStaticLib=<dogwood staticlib path> `
+-  -p:EmscriptenSdkToolsPath=<patched emsdk tools dir>\ `
+   -o .\publish
+ ```
+ 
+ Notes:
+ 
+-- `-p:EmscriptenSdkToolsPath` is **optional**. Supply it only if your wasm-opt
+-  rejects one of the flags the .NET wasm SDK passes (`--enable-bulk-memory-opt`
+-  on the bundled 3.1.56 toolchain is the known case). It must be passed as a
+-  global property: the workload pack assigns `EmscriptenSdkToolsPath` after the
+-  project body, so a project-file assignment cannot override it.
++- **Emscripten feature-flag workaround.** The .NET 10 wasm SDK ships Emscripten
++  3.1.56 whose post-link `wasm-opt` rejects two of the feature flags emscripten
++  itself passes (`--enable-bulk-memory-opt`, `--enable-call-indirect-overlong`).
++  Before publishing, filter those two flags in the packed
++  `emscripten/tools/emscripten.py`:
++
++  ```powershell
++  # find the file under C:\Program Files\dotnet\packs\Microsoft.NET.Runtime.Emscripten.<ver>.Sdk.<rid>\<ver>\tools\emscripten\tools\emscripten.py
++  # replace:
++  #   settings.BINARYEN_FEATURES = ['--mvp-features'] + metadata.features
++  # with:
++  #   settings.BINARYEN_FEATURES = ['--mvp-features'] + [f for f in metadata.features if f not in ('--enable-bulk-memory-opt', '--enable-call-indirect-overlong')]
++  ```
++
++  The CI workflow performs exactly this step (`deploy-pages.yml`). The patch only
++  removes flags the bundled binaryen cannot accept; it changes no application
++  behaviour, and the emitted runtime module is byte-identical to the build that
++  used the pre-patched Emscripten tools during the feasibility investigation.
+ - A `local.build.props` file next to the root `Directory.Build.props` (gitignored)
+   can carry the machine-specific defaults: `CedarNativeStaticLib`,
+-  `DogwoodNativeStaticLib`, `_CedarDogwoodEmsdkTools`, `DogwoodNativeAssetDir`,
+-  `CedarNativeAssetDir`.
++  `DogwoodNativeStaticLib`, `DogwoodNativeAssetDir`, `CedarNativeAssetDir`.
+ - The app publishes ~41 MB of assets; the browser runtime module
+   (`dotnet.native.<hash>.wasm`) is ~20.4 MB raw, ~3.7 MB brotli, ~5.9 MB gzip.
+ 
+

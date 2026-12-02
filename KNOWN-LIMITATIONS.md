@@ -23,7 +23,7 @@
 
 - The 11 examples are instructional fixtures derived from existing tests, not a complete policy-language tutorial or conformance suite.
 - The UI provides plain text editors, not syntax highlighting, autocomplete, debugging, file upload, sharing, accounts, or persistence across reloads.
-- Only one-level SPA routes are used. `404.html` supports direct navigation to those routes on GitHub Pages; it is not a general nested-path rewrite system.
+- **Routes live in the URL fragment, not the path.** GitHub Pages serves only the site root and returns a bare HTTP 404 for any other unmatched path; a shipped `404.html` is *not* used as a fallback (verified against the live site). Deep links therefore look like `/policy-playground/#/cedar` rather than `/policy-playground/cedar`. Direct entry, refresh, browser back/forward and in-app navigation were all verified with fragment routing (`Services/HashRouting.cs`); a path-based deep link is not supported by the static host.
 - The GitHub Actions workflow builds and deploys the app from pinned sources and runs a Chromium smoke suite against the deployable artifact. The full native suite (64 checks) and Firefox smoke run are recorded as local evidence; they are not re-executed in CI on every deployment.
-- GitHub Pages serves deep links through `404.html` with HTTP 404 before the client-side router takes over. The hosted smoke run treats those expected fallbacks separately from missing assets. One-level SPA routes only; no nested-path rewrite system.
+- The repository is in maintenance mode: the playground is published and verified, and further change requires explicit owner reactivation. Only separately authorized defect correction, security remediation and compatibility maintenance are in scope.
 - Canonical CedarSharp and DogwoodSharp repositories were not modified. This playground does not publish NuGet packages or change Hufu/host-policy behavior.
